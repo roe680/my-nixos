@@ -1,0 +1,8 @@
+[build]
+target = "{% if chip == 'rp2040' %}thumbv6m-none-eabi{% else %}thumbv8m.main-none-eabihf{% endif %}"
+
+[target.'cfg(all(target_arch = "arm", target_os = "none"))']
+runner = "probe-rs run --chip {% if chip == 'rp2040' %}RP2040{% else %}RP235x{% endif %}"
+
+[env]
+DEFMT_LOG = "debug"

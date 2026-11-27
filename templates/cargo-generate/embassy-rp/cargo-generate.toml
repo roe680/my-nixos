@@ -1,0 +1,8 @@
+[template]
+cargo_generate_version = ">=0.17.4"
+
+[placeholders.chip]
+type = "string"
+prompt = "Which RP chip are you targeting?"
+choices = ["rp2040", "rp2350a", "rp2350b"]
+default = "rp2350a"

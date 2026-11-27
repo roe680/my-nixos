@@ -144,6 +144,19 @@
             echo "Write a HEX file with: pic-write firmware.hex"
           '';
         };
+
+        rp = pkgs.mkShell {
+          packages = with pkgs; [
+            rustup
+            cargo
+            rustc
+            cargo-generate
+            probe-rs-tools
+          ];
+          shellHook = ''
+            rustup target add thumbv6m-none-eabi thumbv8m.main-none-eabihf
+          '';
+        };
       };
 
       nixosConfigurations.${hostname} = nixpkgs-unstable.lib.nixosSystem {
