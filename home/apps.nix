@@ -1,7 +1,5 @@
 {
   pkgs,
-  lib,
-  config,
   inputs,
   ...
 }:
@@ -13,15 +11,12 @@
     # or inputs.zen-browser.homeModules.twilight-official
   ];
   xdg.mimeApps = {
-  enable = true;
-
-  defaultApplications = {
-    "image/png" = "org.gnome.Loupe.desktop";
-    "image/jpeg" = "org.gnome.Loupe.desktop";
-    "image/webp" = "org.gnome.Loupe.desktop";
+    defaultApplications = {
+      "image/png" = "org.gnome.Loupe.desktop";
+      "image/jpeg" = "org.gnome.Loupe.desktop";
+      "image/webp" = "org.gnome.Loupe.desktop";
+    };
   };
-};
-
 
   home.packages = with pkgs; [
     easyeffects
@@ -29,7 +24,7 @@
     clion
     gimp
     music-discord-rpc
-  	neovide
+    neovide
     ventoy-full-gtk
     loupe
     imv

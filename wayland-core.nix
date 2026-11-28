@@ -55,7 +55,7 @@ in
   };
 
   environment.systemPackages = with pkgs; [
-    xorg.xhost
+    xhost
     tuigreet
     wayland-utils
     wlr-randr

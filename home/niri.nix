@@ -1,5 +1,4 @@
 {
-  inputs,
   pkgs,
   config,
   ...
@@ -58,7 +57,7 @@
             "rclone"
             "mount"
             "icloud:"
-            "/home/roe/icloud_photo"
+            "${config.home.homeDirectory}/icloud_photo"
             "--vfs-cache-mode"
             "writes"
           ];
@@ -68,7 +67,7 @@
             "rclone"
             "mount"
             "66:"
-            "/home/roe/icloud_drive"
+            "${config.home.homeDirectory}/icloud_drive"
             "--vfs-cache-mode"
             "writes"
           ];
@@ -78,7 +77,7 @@
             "rclone"
             "mount"
             "roe-google-drive:"
-            "/home/roe/gdrive_folder"
+            "${config.home.homeDirectory}/gdrive_folder"
             "--vfs-cache-mode"
             "writes"
           ];
@@ -88,28 +87,12 @@
             "rclone"
             "mount"
             "roe-google-photo:"
-            "/home/roe/gphoto_folder"
+            "${config.home.homeDirectory}/gphoto_folder"
             "--vfs-cache-mode"
             "writes"
           ];
         }
       ];
-       # ウィンドウルールの定義
-    # window-rules = [
-    #   {
-    #     # Ghostty の app-id にマッチさせる
-    #     matches = [
-    #       { app-id = "com.mitchellh.ghostty"; }
-    #     ];
-
-    #     # 背景エフェクトの設定
-    #     background-effect = {
-    #       blur = true;
-    #       noise = 0.02;
-    #       saturation = 1.2;
-    #     };
-    #   }
-    # ];
       # レイアウト設定 (エラー修正済み)
       layout = {
         gaps = 16;
@@ -291,9 +274,6 @@
         # --- Overview（デフォルトは Super+0） ---
         "Mod+0".action.toggle-overview = { };
 
-        # --- デフォルト系の代替（もし使いたいなら） ---
-        "Mod+BracketLeft".action.consume-or-expel-window-left = { };
-        "Mod+BracketRight".action.consume-or-expel-window-right = { };
       };
     };
   };

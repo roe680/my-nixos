@@ -1,4 +1,4 @@
-{ pkgs, inputs, ... }:
+{ config, ... }:
 {
 
   programs.noctalia = {
@@ -198,7 +198,7 @@
       wallpaper = {
         enabled = true;
         overviewEnabled = false;
-        directory = "/home/roe/Pictures/Wallpapers";
+        directory = "${config.home.homeDirectory}/Pictures/Wallpapers";
         monitorDirectories = [ ];
         enableMultiMonitorDirectories = false;
         showHiddenFiles = false;

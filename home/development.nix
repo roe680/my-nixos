@@ -1,32 +1,34 @@
 { pkgs, ... }:
 
 {
-  programs.git = {
-    enable = true;
-    settings = {
-      user = {
-        name = "roe"; # ← 変更
-        email = "dayeziji192@gmail.com"; # ← 変更
+  programs = {
+    git = {
+      enable = true;
+      settings = {
+        user = {
+          name = "roe"; # ← 変更
+          email = "dayeziji192@gmail.com"; # ← 変更
+        };
+        init.defaultBranch = "main";
+        pull.rebase = true;
+        push.autoSetupRemote = true;
+        diff.tool = "difftastic";
+        merge.conflictstyle = "zdiff3";
+        signing.format = "openpgp";
       };
-      init.defaultBranch = "main";
-      pull.rebase = true;
-      push.autoSetupRemote = true;
-      diff.tool = "difftastic";
-      merge.conflictstyle = "zdiff3";
-      signing.format = "openpgp";
     };
-  };
 
-  programs.gh = {
-    enable = true;
-    settings.git_protocol = "ssh";
-  };
+    gh = {
+      enable = true;
+      settings.git_protocol = "ssh";
+    };
 
-  programs.gitui.enable = true;
-  
-  programs.mise = {
-    enable = true;
-    enableNushellIntegration = true;
+    gitui.enable = true;
+
+    mise = {
+      enable = true;
+      enableNushellIntegration = true;
+    };
   };
 
   home.packages = with pkgs; [

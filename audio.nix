@@ -1,4 +1,4 @@
-{ pkgs,config, ... }:
+{ pkgs, config, ... }:
 
 {
   environment.systemPackages = with pkgs; [
@@ -9,16 +9,21 @@
       ];
     })
     pavucontrol
+    alsa-utils
   ];
-   # 2. カーネルモジュールの設定
-  boot.extraModulePackages = with config.boot.kernelPackages; [ v4l2loopback ];
-  boot.kernelModules = [ "v4l2loopback" ];
-    # 1. OBSのインストールと仮想カメラの有効化
+  # 2. カーネルモジュールの設定
+  boot = {
+    extraModulePackages = with config.boot.kernelPackages; [ v4l2loopback ];
+    kernelModules = [ "v4l2loopback" ];
+    extraModprobeConfig = ''
+      options v4l2loopback exclusive_caps=1 card_label="OBS Virtual Camera"
+    '';
+  };
+  # 1. OBSのインストールと仮想カメラの有効化
   programs.obs-studio = {
     enable = true;
     enableVirtualCamera = true; # これだけで必要なモジュールが自動設定されます
   };
-
 
   services.pipewire = {
     enable = true;

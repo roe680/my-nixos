@@ -1,4 +1,4 @@
-{ inputs, username, ... }:
+{ config, username, ... }:
 
 {
   imports = [
@@ -17,7 +17,7 @@
   ];
 
   home = {
-    username = username;
+    inherit username;
     homeDirectory = "/home/${username}";
     stateVersion = "24.11";
   };
@@ -25,7 +25,7 @@
   xdg = {
     desktopEntries.dmmgameplayer-uri = {
       name = "DMMGamePlayer URI Handler";
-      exec = "/home/roe/.local/bin/dmmgameplayer-uri %u";
+      exec = "${config.home.homeDirectory}/.local/bin/dmmgameplayer-uri %u";
       type = "Application";
       terminal = false;
       noDisplay = true;
@@ -48,4 +48,5 @@
   };
 
   programs.home-manager.enable = true;
+  programs.nushell.loadSessionVariables = false;
 }

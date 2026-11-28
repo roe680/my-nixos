@@ -8,8 +8,8 @@
 #   - mason.nvim も使わない (LSPサーバーは extraPackages を通じてNixで供給する。
 #     Nixとmasonの二重管理を避けるため)
 #   - プラグインは全て pkgs.vimPlugins.* から取得し、
-#     設定(setup呼び出し・キーマップ)は extraLuaConfig にまとめる
-{ pkgs, lib, ... }:
+#     設定(setup呼び出し・キーマップ)は initLua にまとめる
+{ pkgs, ... }:
 
 let
   # AniMotion.nvim は小規模プラグインでnixpkgs未収録の可能性が高いため自前ビルド。
@@ -93,7 +93,7 @@ in
       comment-nvim
     ];
 
-    extraLuaConfig = ''
+    initLua = ''
       --------------------------------------------------------------------
       -- 0. 基本設定
       --------------------------------------------------------------------

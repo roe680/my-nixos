@@ -269,7 +269,7 @@
 
         // ── zjstatus プラグインのバックグラウンド読み込み ──
         load_plugins {
-          "file:${inputs.zjstatus.packages.${pkgs.system}.default}/bin/zjstatus.wasm"
+          "file:${inputs.zjstatus.packages.${pkgs.stdenv.hostPlatform.system}.default}/bin/zjstatus.wasm"
         }
     '';
 
@@ -322,7 +322,7 @@
             default_tab_template {
                 pane size=1 borderless=true {
                     plugin location="file:${
-                      inputs.zjstatus.packages.${pkgs.system}.default
+                      inputs.zjstatus.packages.${pkgs.stdenv.hostPlatform.system}.default
                     }/bin/zjstatus.wasm" {
                         format_left  "#[bg=#89B4FA,fg=#181825,bold] {session} #[bg=#181825]{tabs}"
                         format_space "#[bg=#181825]"
@@ -338,7 +338,7 @@
 
                 pane size=1 borderless=true {
                     plugin location="file:${
-                      inputs.zjstatus.packages.${pkgs.system}.default
+                      inputs.zjstatus.packages.${pkgs.stdenv.hostPlatform.system}.default
                     }/bin/zjstatus.wasm" {
                         // 左側: 現在のモード固有のキー
                         format_left  "{mode}"

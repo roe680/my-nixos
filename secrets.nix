@@ -1,4 +1,4 @@
-{ config, ... }:
+_:
 
 {
   # agenix secrets definition scaffold

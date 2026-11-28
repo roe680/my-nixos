@@ -1,33 +1,46 @@
 { pkgs, ... }:
 
 {
-  programs.eza = {
-    enable = true;
-    enableNushellIntegration = true;
-    icons = "auto";
-    git = true;
-  };
-
-  programs.bat = {
-    enable = true;
-    config = {
-      theme = "gruvbox-dark";
-      style = "numbers,changes,header";
+  programs = {
+    eza = {
+      enable = true;
+      enableNushellIntegration = true;
+      icons = "auto";
+      git = true;
     };
+
+    bat = {
+      enable = true;
+      config = {
+        theme = "gruvbox-dark";
+        style = "numbers,changes,header";
+      };
+    };
+
+    fd.enable = true;
+    ripgrep.enable = true;
+    fzf = {
+      enable = true;
+      historyWidget.nushell.command = "";
+    };
+
+    yazi = {
+      enable = true;
+      enableNushellIntegration = true;
+      shellWrapperName = "yy";
+    };
+    delta = {
+      enable = true;
+      enableGitIntegration = true;
+      options = {
+        navigate = true;
+        line-numbers = true;
+        syntax-theme = "gruvbox-dark";
+      };
+    };
+    btop.enable = true;
   };
 
-  programs.fd.enable = true;
-  programs.ripgrep.enable = true;
-  programs.fzf = {
-    enable = true;
-    historyWidget.nushell.command = "";
-  };
-
-  programs.yazi = {
-    enable = true;
-    enableNushellIntegration = true;
-    shellWrapperName = "yy";
-  };
   xdg.configFile."yazi/yazi.toml".source = (pkgs.formats.toml { }).generate "yazi.toml" {
     mgr = {
       show_hidden = false;
@@ -37,20 +50,6 @@
       image_filter = "nearest";
     };
   };
-  programs.delta = {
-    enable = true;
-    enableGitIntegration = true;
-    options = {
-      navigate = true;
-      line-numbers = true;
-      syntax-theme = "gruvbox-dark";
-    };
-  };
-
-  programs.btop = {
-    enable = true;
-  };
-
   home.packages = with pkgs; [
     nvtopPackages.intel
     intel-gpu-tools

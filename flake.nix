@@ -53,13 +53,10 @@
   };
   outputs =
     {
-      self,
       nixpkgs,
       nixpkgs-unstable,
       home-manager,
       agenix,
-      walker,
-      noctalia,
       zjstatus,
       ...
     }@inputs:
@@ -67,10 +64,9 @@
       system = "x86_64-linux";
       hostname = "nixos";
       username = "roe";
-      inherit (inputs.nixpkgs.lib) attrValues;
       overlays = with inputs; [
         microchip.overlays.default
-        (final: prev: {
+        (_: prev: {
           zjstatus = zjstatus.packages.${prev.stdenv.hostPlatform.system}.default;
         })
       ];
@@ -103,9 +99,7 @@
 
           shellHook = ''
             export PATH="$HOME/.cargo/bin:$PATH"
-            cargo binstall --no-confirm --locked ${
-              pkgs.lib.concatStringsSep " " espTools
-            } || true
+            cargo binstall --no-confirm --locked ${pkgs.lib.concatStringsSep " " espTools} || true
 
             if command -v espup >/dev/null 2>&1; then
               if [ ! -f "$HOME/export-esp.sh" ]; then
@@ -116,6 +110,9 @@
                 source "$HOME/export-esp.sh"
               fi
             fi
+
+            export LIBCLANG_PATH="$HOME/.rustup/toolchains/esp/xtensa-esp32-elf-clang/esp-20.1.1_20250829/esp-clang/lib"
+            export PATH="$HOME/.rustup/toolchains/esp/xtensa-esp-elf/esp-15.2.0_20250920/xtensa-esp-elf/bin:$PATH"
           '';
         };
 
@@ -173,7 +170,7 @@
           ./configuration.nix
           {
             nixpkgs.overlays = overlays ++ [
-              (final: prev: {
+              (_: prev: {
                 linuxPackages_zen = prev.linuxPackages_zen.extend (
                   kernelFinal: kernelPrev: {
                     v4l2loopback = kernelPrev.v4l2loopback.overrideAttrs (old: {
@@ -188,16 +185,18 @@
           }
           home-manager.nixosModules.home-manager
           {
-            home-manager.backupFileExtension = "backup";
-            home-manager.useGlobalPkgs = true;
-            home-manager.sharedModules = [
-              inputs.niri.homeModules.niri # ← ここ
-              inputs.walker.homeManagerModules.default
-              inputs.noctalia.homeModules.default
-            ];
-            home-manager.useUserPackages = true;
-            home-manager.extraSpecialArgs = { inherit inputs username; };
-            home-manager.users.${username} = import ./home;
+            home-manager = {
+              backupFileExtension = "backup";
+              useGlobalPkgs = true;
+              sharedModules = [
+                inputs.niri.homeModules.niri
+                inputs.walker.homeManagerModules.default
+                inputs.noctalia.homeModules.default
+              ];
+              useUserPackages = true;
+              extraSpecialArgs = { inherit inputs username; };
+              users.${username} = import ./home;
+            };
           }
           agenix.nixosModules.default
           inputs.nix-hazkey.nixosModules.hazkey
