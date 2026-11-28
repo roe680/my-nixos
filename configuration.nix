@@ -60,4 +60,5 @@
     "/share/xdg-desktop-portal"
   ];
   system.stateVersion = "24.11";
+  services.udisks2.enable = true;
 }
