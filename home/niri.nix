@@ -10,6 +10,7 @@
     enable = true;
     tray = "auto";
   };
+  services.udisks2.enable = true;
 
   programs.niri = {
     enable = true;
