@@ -1,6 +1,9 @@
 { pkgs, ... }:
 {
   home.file.".cargo/config.toml".text = ''
+    [build]
+rustc-wrapper = "sccache"
+
     [target.x86_64-unknown-linux-gnu]
 linker = "cc"
 rustflags = ["-C", "link-arg=-fuse-ld=mold"]
@@ -16,6 +19,7 @@ linker = "x86_64-w64-mingw32-gcc"
     cargo-edit
     cargo-watch
     clang
+    sccache
   ];
 
   programs.helix.languages = {
