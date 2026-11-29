@@ -14,10 +14,8 @@
     displayManager = {
       noctalia-greeter = {
         enable = true;
-        greeter-args = "--session niri";
         settings.keyboard.layout = "jp";
       };
-      sessionPackages = [ pkgs.niri ];
     };
     flatpak.enable = true;
   };

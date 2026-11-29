@@ -12,6 +12,7 @@
     ./google.nix
     ./steam.nix
     ./niri.nix
+    ./desktop-sessions.nix
     ./hardware-configuration.nix
     ./hardware.nix
     ./ollama.nix
