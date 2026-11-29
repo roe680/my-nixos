@@ -40,7 +40,6 @@ in
     SDL_VIDEODRIVER = "wayland";
     CLUTTER_BACKEND = "wayland";
     XDG_SESSION_TYPE = "wayland";
-    XDG_CURRENT_DESKTOP = "niri";
     WINIT_UNIX_BACKEND = "wayland";
     # fcitx5
     GTK_IM_MODULE = "fcitx";

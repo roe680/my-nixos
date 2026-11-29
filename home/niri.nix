@@ -1,8 +1,4 @@
-{
-  pkgs,
-  config,
-  ...
-}:
+{ pkgs, ... }:
 
 {
   # home.nix (home-managerの設定)
@@ -30,68 +26,8 @@
           scale = 1.25;
         };
       };
-      # Noctalia-shell を起動
       spawn-at-startup = [
-        {
-          command = [
-            "${pkgs.kdePackages.polkit-kde-agent-1}/libexec/polkit-kde-authentication-agent-1"
-          ];
-        }
-        {
-          command = [
-            "xhost"
-            "+SI:localuser:root"
-          ];
-        }
-        { command = [ "noctalia" ]; }
-        {
-          command = [
-            "dbus-update-activation-environment"
-            "--systemd"
-            "WAYLAND_DISPLAY"
-            "XDG_CURRENT_DESKTOP"
-          ];
-        }
-        {
-          command = [
-            "rclone"
-            "mount"
-            "icloud:"
-            "${config.home.homeDirectory}/icloud_photo"
-            "--vfs-cache-mode"
-            "writes"
-          ];
-        }
-        {
-          command = [
-            "rclone"
-            "mount"
-            "66:"
-            "${config.home.homeDirectory}/icloud_drive"
-            "--vfs-cache-mode"
-            "writes"
-          ];
-        }
-        {
-          command = [
-            "rclone"
-            "mount"
-            "roe-google-drive:"
-            "${config.home.homeDirectory}/gdrive_folder"
-            "--vfs-cache-mode"
-            "writes"
-          ];
-        }
-        {
-          command = [
-            "rclone"
-            "mount"
-            "roe-google-photo:"
-            "${config.home.homeDirectory}/gphoto_folder"
-            "--vfs-cache-mode"
-            "writes"
-          ];
-        }
+        { command = [ "session-startup" ]; }
       ];
       # レイアウト設定 (エラー修正済み)
       layout = {

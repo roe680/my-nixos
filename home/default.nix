@@ -1,4 +1,22 @@
-{ config, username, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  username,
+  ...
+}:
+let
+  sessionStartup = pkgs.writeShellScriptBin "session-startup" ''
+    ${pkgs.dbus}/bin/dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP
+    ${pkgs.kdePackages.polkit-kde-agent-1}/libexec/polkit-kde-authentication-agent-1 &
+    ${pkgs.xhost}/bin/xhost +SI:localuser:root
+    noctalia &
+    ${pkgs.rclone}/bin/rclone mount icloud: "$HOME/icloud_photo" --vfs-cache-mode writes &
+    ${pkgs.rclone}/bin/rclone mount 66: "$HOME/icloud_drive" --vfs-cache-mode writes &
+    ${pkgs.rclone}/bin/rclone mount roe-google-drive: "$HOME/gdrive_folder" --vfs-cache-mode writes &
+    ${pkgs.rclone}/bin/rclone mount roe-google-photo: "$HOME/gphoto_folder" --vfs-cache-mode writes &
+  '';
+in
 
 {
   imports = [
@@ -16,6 +34,8 @@
     ../templates/home/rust.nix
   ];
 
+  home.packages = [ sessionStartup ];
+
   home = {
     inherit username;
     homeDirectory = "/home/${username}";
@@ -23,6 +43,20 @@
   };
 
   xdg = {
+    configFile = {
+      "autostart/session-startup.desktop".text = ''
+        [Desktop Entry]
+        Type=Application
+        Name=Desktop session startup
+        Exec=${sessionStartup}/bin/session-startup
+        OnlyShowIn=COSMIC;
+        X-GNOME-Autostart-enabled=true
+      '';
+      "mango/config.conf".text =
+        builtins.readFile "${pkgs.mango}/etc/mango/config.conf"
+        + "\nexec-once=${sessionStartup}/bin/session-startup\n";
+    };
+
     desktopEntries.dmmgameplayer-uri = {
       name = "DMMGamePlayer URI Handler";
       exec = "${config.home.homeDirectory}/.local/bin/dmmgameplayer-uri %u";
@@ -44,6 +78,28 @@
     userDirs = {
       enable = true;
       setSessionVariables = true;
+    };
+  };
+
+  wayland.windowManager.hyprland = {
+    enable = true;
+    configType = "hyprlang";
+    settings.exec-once = [ "${sessionStartup}/bin/session-startup" ];
+  };
+
+  wayland.windowManager.wayfire = {
+    enable = true;
+    wf-shell.enable = true;
+    settings = {
+      core.plugins = lib.mkForce (
+        "alpha animate autostart command cube decoration expo fast-switcher foreign-toplevel "
+        + "grid gtk-shell idle invert move oswitch place resize session-lock shortcuts-inhibit "
+        + "switcher vswitch wayfire-shell window-rules wm-actions wobbly wrot zoom"
+      );
+      autostart = {
+        autostart_wf_shell = true;
+        session_startup = "${sessionStartup}/bin/session-startup";
+      };
     };
   };
 
