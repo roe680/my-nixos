@@ -1,13 +1,15 @@
 { pkgs, ... }:
 
 {
+  programs.hyprland.enable = true;
+
   services = {
     desktopManager.cosmic.enable = true;
     displayManager.sessionPackages = with pkgs; [
       niri
-      hyprland
       wayfire
       mango
     ];
+    xserver.desktopManager.runXdgAutostartIfNone = false;
   };
 }

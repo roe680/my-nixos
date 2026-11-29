@@ -7,8 +7,13 @@
 }:
 let
   sessionStartup = pkgs.writeShellScriptBin "session-startup" ''
-    if [ "''${1:-}" != "--cosmic" ]; then
+    case "''${1:-}" in
+      --cosmic|--mango|--wayfire) ;;
+      *)
       ${pkgs.dbus}/bin/dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP
+      ;;
+    esac
+    if [ "''${1:-}" != "--cosmic" ]; then
       ${pkgs.kdePackages.polkit-kde-agent-1}/libexec/polkit-kde-authentication-agent-1 &
       noctalia &
     fi
@@ -56,7 +61,7 @@ in
       '';
       "mango/config.conf".text =
         builtins.readFile "${pkgs.mango}/etc/mango/config.conf"
-        + "\nexec-once=${sessionStartup}/bin/session-startup\n";
+        + "\nexec-once=${sessionStartup}/bin/session-startup --mango\n";
     };
 
     desktopEntries.dmmgameplayer-uri = {
@@ -100,7 +105,7 @@ in
       );
       autostart = {
         autostart_wf_shell = true;
-        session_startup = "${sessionStartup}/bin/session-startup";
+        session_startup = "${sessionStartup}/bin/session-startup --wayfire";
       };
     };
   };
