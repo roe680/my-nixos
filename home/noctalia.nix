@@ -254,7 +254,7 @@
         position = "center";
         pinnedApps = [ ];
         sortByMostUsed = true;
-        terminalCommand = "alacritty -e";
+        terminalCommand = "${config.programs.ghostty.package}/bin/ghostty -e";
         customLaunchPrefixEnabled = false;
         customLaunchPrefix = "";
         viewMode = "list";
