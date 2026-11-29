@@ -8,9 +8,11 @@
 let
   sessionStartup = pkgs.writeShellScriptBin "session-startup" ''
     ${pkgs.dbus}/bin/dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP
-    ${pkgs.kdePackages.polkit-kde-agent-1}/libexec/polkit-kde-authentication-agent-1 &
     ${pkgs.xhost}/bin/xhost +SI:localuser:root
-    noctalia &
+    if [ "''${1:-}" != "--cosmic" ]; then
+      ${pkgs.kdePackages.polkit-kde-agent-1}/libexec/polkit-kde-authentication-agent-1 &
+      noctalia &
+    fi
     ${pkgs.rclone}/bin/rclone mount icloud: "$HOME/icloud_photo" --vfs-cache-mode writes &
     ${pkgs.rclone}/bin/rclone mount 66: "$HOME/icloud_drive" --vfs-cache-mode writes &
     ${pkgs.rclone}/bin/rclone mount roe-google-drive: "$HOME/gdrive_folder" --vfs-cache-mode writes &
@@ -48,7 +50,7 @@ in
         [Desktop Entry]
         Type=Application
         Name=Desktop session startup
-        Exec=${sessionStartup}/bin/session-startup
+        Exec=${sessionStartup}/bin/session-startup --cosmic
         OnlyShowIn=COSMIC;
         X-GNOME-Autostart-enabled=true
       '';
