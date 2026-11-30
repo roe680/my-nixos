@@ -21,7 +21,6 @@
   home.packages = with pkgs; [
     easyeffects
     rust-rover
-    clion
     gimp
     music-discord-rpc
     neovide
