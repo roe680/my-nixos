@@ -26,6 +26,11 @@
   ];
   nixpkgs.config.permittedInsecurePackages = [ "ventoy-gtk3-1.1.18" ];
   systemd.services.NetworkManager-wait-online.enable = false;
+  networking.nameservers = [
+    "1.1.1.1"
+    "8.8.8.8"
+  ];
+  networking.dhcpcd.extraConfig = "nohook resolv.conf";
   services.upower.enable = true;
   services.dbus.enable = true;
   networking.hostName = hostname;
