@@ -96,7 +96,6 @@ in
     ./kicad.nix
     ./neovim.nix
     ./zellij.nix
-    ./walker.nix
     ./terminal.nix
     ./niri.nix
     ./editors.nix

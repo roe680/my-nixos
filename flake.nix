@@ -42,11 +42,6 @@
       url = "github:noctalia-dev/noctalia";
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
-    elephant.url = "github:abenz1267/elephant";
-    walker = {
-      url = "github:abenz1267/walker";
-      inputs.elephant.follows = "elephant";
-    };
     zjstatus = {
       url = "github:dj95/zjstatus";
     };
@@ -190,7 +185,6 @@
               useGlobalPkgs = true;
               sharedModules = [
                 inputs.niri.homeModules.niri
-                inputs.walker.homeManagerModules.default
                 inputs.noctalia.homeModules.default
               ];
               useUserPackages = true;
