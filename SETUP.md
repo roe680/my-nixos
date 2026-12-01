@@ -3,6 +3,7 @@
 `make setup` collects machine-specific settings for the flake:
 
 - NixOS hostname and login name
+- ASUS hardware profile (auto-detected when possible) or generic hardware profile
 - Optional Windows filesystem UUID, mount path, and EFI device handle
 - Optional rclone remotes and directories under the home directory
 - Optional SSH public key for passwordless remote login
@@ -18,7 +19,7 @@ make setup
 
 If asked to generate hardware configuration, enter the mounted target root (usually `/mnt`). The target must contain `/etc/os-release`. The generated file replaces the repository's `hardware-configuration.nix`; the previous file is retained as a timestamped backup. The generator detects the filesystems as they are mounted, so complete the storage layout before accepting this step.
 
-Keep manual, model-specific settings in `hardware.nix`, not `hardware-configuration.nix`. ASUS kernel parameters, modules and services already live in `hardware.nix`; the Intel NPU module import is there too, so regenerating the generated file will not remove them.
+During setup, the ASUS profile is suggested when the installer detects an ASUS system, but you can select the generic profile instead. Keep manual, model-specific settings in `hardware.nix`, not `hardware-configuration.nix`. The `asus` profile enables the existing ASUS kernel parameters, modules, NPU/graphics settings, `asusd`, and touchpad rules. The `generic` profile omits those ASUS-specific settings while retaining shared development udev rules and MPLAB X. The Intel NPU module import is in `hardware.nix`, so regenerating the generated file will not remove it.
 
 After confirming the generated configuration, install using the hostname selected during setup:
 

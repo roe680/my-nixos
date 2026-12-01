@@ -3,10 +3,12 @@ import unittest
 from pathlib import Path
 
 from setup import (
+    hardware_profile_for_vendor,
     nix_string,
     read_ssh_public_keys,
     render_settings,
     validate_home_path,
+    validate_hardware_profile,
     validate_mount_point,
     validate_remote,
 )
@@ -21,6 +23,7 @@ class SetupTests(unittest.TestCase):
             {
                 "hostname": "new-host",
                 "username": "roe",
+                "hardwareProfile": "asus",
                 "windows": {"uuid": "ABCD1234", "mountPoint": "/mnt/windows"},
                 "windowsEfiDeviceHandle": None,
                 "rcloneMounts": [{"remote": "drive:", "path": "cloud/drive"}],
@@ -29,6 +32,7 @@ class SetupTests(unittest.TestCase):
         )
 
         self.assertIn('hostname = "new-host";', rendered)
+        self.assertIn('hardwareProfile = "asus";', rendered)
         self.assertIn('mountPoint = "/mnt/windows";', rendered)
         self.assertIn('{ remote = "drive:"; path = "cloud/drive"; }', rendered)
         self.assertIn("ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIA", rendered)
@@ -46,6 +50,16 @@ class SetupTests(unittest.TestCase):
         self.assertEqual(validate_remote("drive:photos"), "drive:photos")
         with self.assertRaises(ValueError):
             validate_remote("not-a-remote")
+
+    def test_hardware_profile_accepts_only_supported_profiles(self):
+        self.assertEqual(validate_hardware_profile("asus"), "asus")
+        self.assertEqual(validate_hardware_profile("generic"), "generic")
+        with self.assertRaises(ValueError):
+            validate_hardware_profile("unknown")
+
+    def test_hardware_profile_detection(self):
+        self.assertEqual(hardware_profile_for_vendor("ASUSTeK COMPUTER INC."), "asus")
+        self.assertEqual(hardware_profile_for_vendor("Acme Computers"), "generic")
 
     def test_reads_only_ssh_public_key_files(self):
         with tempfile.TemporaryDirectory() as temporary:

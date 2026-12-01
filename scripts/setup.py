@@ -33,6 +33,25 @@ def validate_username(value):
     return value
 
 
+def validate_hardware_profile(value):
+    if value not in ("asus", "generic"):
+        raise ValueError("Choose either 'asus' or 'generic'.")
+    return value
+
+
+def hardware_profile_for_vendor(vendor):
+    return "asus" if "asus" in vendor.casefold() else "generic"
+
+
+def detect_hardware_profile():
+    vendor_file = Path("/sys/class/dmi/id/sys_vendor")
+    try:
+        vendor = vendor_file.read_text(encoding="utf-8").strip().lower()
+    except OSError:
+        return "generic"
+    return hardware_profile_for_vendor(vendor)
+
+
 def validate_uuid(value):
     if not re.fullmatch(r"[A-Za-z0-9-]+", value):
         raise ValueError("The filesystem UUID may contain only letters, numbers, and hyphens.")
@@ -135,6 +154,11 @@ def collect_settings():
     print("Machine-specific NixOS settings (no partitions will be formatted or changed).")
     hostname = prompt_validated("Hostname", validate_hostname, "nixos")
     username = prompt_validated("Username", validate_username, "roe")
+    detected_profile = detect_hardware_profile()
+    print(f"Detected hardware profile: {detected_profile}")
+    hardware_profile = prompt_validated(
+        "Hardware profile (asus/generic)", validate_hardware_profile, detected_profile
+    )
 
     ssh_key_path = input(
         "Path to an SSH public key for remote login (blank to skip): "
@@ -175,6 +199,7 @@ def collect_settings():
     return {
         "hostname": hostname,
         "username": username,
+        "hardwareProfile": hardware_profile,
         "windows": windows,
         "windowsEfiDeviceHandle": windows_efi_handle,
         "rcloneMounts": rclone_mounts,
@@ -187,6 +212,7 @@ def render_settings(settings):
         "{",
         f"  hostname = {nix_string(settings['hostname'])};",
         f"  username = {nix_string(settings['username'])};",
+        f"  hardwareProfile = {nix_string(settings['hardwareProfile'])};",
         "",
     ]
     windows = settings["windows"]
