@@ -271,6 +271,11 @@ def generate_hardware_config(target_root):
         if not generated.is_file():
             raise RuntimeError("nixos-generate-config did not create hardware-configuration.nix.")
 
+        nix_instantiate = shutil.which("nix-instantiate")
+        if not nix_instantiate:
+            raise RuntimeError("nix-instantiate is required to validate generated configuration.")
+        subprocess.run([nix_instantiate, "--parse", str(generated)], check=True)
+
         if HARDWARE_FILE.exists():
             timestamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
             backup = HARDWARE_FILE.with_name(f"hardware-configuration.nix.backup-{timestamp}")

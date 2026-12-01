@@ -1,8 +1,11 @@
 import tempfile
 import unittest
 from pathlib import Path
+from subprocess import CalledProcessError
+from unittest.mock import patch
 
 from setup import (
+    generate_hardware_config,
     hardware_profile_for_vendor,
     nix_string,
     read_ssh_public_keys,
@@ -103,6 +106,84 @@ class SetupTests(unittest.TestCase):
                     },
                 ),
             )
+
+    def test_hardware_generation_validates_then_preserves_previous_file(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            temp_root = Path(temporary)
+            target_root = temp_root / "target"
+            (target_root / "etc").mkdir(parents=True)
+            (target_root / "etc/os-release").write_text("NAME=NixOS\n", encoding="utf-8")
+            hardware_file = temp_root / "repo/hardware-configuration.nix"
+            hardware_file.parent.mkdir()
+            hardware_file.write_text("old hardware config", encoding="utf-8")
+            generator_commands = []
+            parser_commands = []
+
+            def run(command, check):
+                if command[0] == "nixos-generate-config":
+                    generator_commands.append(command)
+                    output_dir = Path(command[command.index("--dir") + 1])
+                    (output_dir / "hardware-configuration.nix").write_text(
+                        "{ fileSystems.\"/\".device = \"/dev/test\"; }\n",
+                        encoding="utf-8",
+                    )
+                else:
+                    parser_commands.append(command)
+
+            with patch("setup.HARDWARE_FILE", hardware_file), patch(
+                "setup.os.geteuid", return_value=0
+            ), patch(
+                "setup.shutil.which", return_value="/nix/bin/nix-instantiate"
+            ), patch("setup.subprocess.run", side_effect=run):
+                generate_hardware_config(target_root)
+
+            self.assertEqual(generator_commands[0][:3], [
+                "nixos-generate-config",
+                "--root",
+                str(target_root.resolve()),
+            ])
+            self.assertEqual(parser_commands[0][0:2], ["/nix/bin/nix-instantiate", "--parse"])
+            self.assertIn('"/dev/test"', hardware_file.read_text(encoding="utf-8"))
+            backups = list(hardware_file.parent.glob("hardware-configuration.nix.backup-*"))
+            self.assertEqual(len(backups), 1)
+            self.assertEqual(backups[0].read_text(encoding="utf-8"), "old hardware config")
+
+    def test_hardware_generation_does_not_replace_config_when_parse_fails(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            temp_root = Path(temporary)
+            target_root = temp_root / "target"
+            (target_root / "etc").mkdir(parents=True)
+            (target_root / "etc/os-release").write_text("NAME=NixOS\n", encoding="utf-8")
+            hardware_file = temp_root / "repo/hardware-configuration.nix"
+            hardware_file.parent.mkdir()
+            hardware_file.write_text("old hardware config", encoding="utf-8")
+
+            def run(command, check):
+                if command[0] == "nixos-generate-config":
+                    output_dir = Path(command[command.index("--dir") + 1])
+                    (output_dir / "hardware-configuration.nix").write_text(
+                        "this is not valid Nix", encoding="utf-8"
+                    )
+                    return
+                raise CalledProcessError(1, command)
+
+            with patch("setup.HARDWARE_FILE", hardware_file), patch(
+                "setup.os.geteuid", return_value=0
+            ), patch(
+                "setup.shutil.which", return_value="/nix/bin/nix-instantiate"
+            ), patch("setup.subprocess.run", side_effect=run):
+                with self.assertRaises(CalledProcessError):
+                    generate_hardware_config(target_root)
+
+            self.assertEqual(hardware_file.read_text(encoding="utf-8"), "old hardware config")
+            self.assertEqual(
+                list(hardware_file.parent.glob("hardware-configuration.nix.backup-*")),
+                [],
+            )
+
+    def test_hardware_generation_refuses_running_system_root(self):
+        with self.assertRaises(ValueError):
+            generate_hardware_config("/")
 
 
 if __name__ == "__main__":
