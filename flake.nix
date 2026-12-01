@@ -30,6 +30,10 @@
       url = "github:0xc000022070/zen-browser-flake";
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
+    speaker-tuning-to-easyeffects = {
+      url = "github:antoinecellerier/speaker-tuning-to-easyeffects/v2026.11.1";
+      flake = false;
+    };
     xdg-portal-termfilepickers = {
       url = "github:Guekka/xdg-desktop-portal-termfilepickers"; # ← ここを修正
       inputs.nixpkgs.follows = "nixpkgs-unstable";

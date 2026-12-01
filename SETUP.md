@@ -45,6 +45,16 @@ Other account setup is intentionally left to each user: sign in to 1Password and
 
 EasyEffects is installed as a Home Manager user service and starts hidden in the background with the graphical session; launch its UI manually only when changing effects.
 
+The `dmmgameplayer://` URI handler is also installed declaratively. It finds the running DMMGamePlayer process and its `WINEPREFIX`, then forwards the URI through the Steam Linux Runtime. Start DMMGamePlayer in Steam before opening a DMM link; this only verifies delivery to the application, not browser login or authentication.
+
+For ASUS Dolby speaker tuning, setup records the Windows partition mount point. After installing and switching to this configuration, mount that partition and run:
+
+```sh
+make speaker-tuning-setup
+```
+
+This runs the pinned `speaker-tuning-to-easyeffects` converter against `<Windows mount point>/Windows` and enables EasyEffects autoload. If `make setup` did not record a Windows mount, it checks `/mnt/windows/Windows` (the existing generated mount path on this system). Otherwise, pass a driver or tuning file directly to `speaker-tuning-setup`, or use `speaker-tuning-setup --windows /path/to/Windows --autoload`. The converter requires EasyEffects 8.x; its generated preset and tuning file are user data and are not committed to this repository.
+
 ## Existing Btrfs root
 
 If the current root is already Btrfs, first create and populate the desired subvolumes from the Btrfs top-level mount. Mount the new root and each separate subvolume under `/mnt` before generating hardware configuration. Do not remove the old flat data until the new system has booted and been verified.

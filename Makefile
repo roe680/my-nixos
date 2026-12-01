@@ -1,4 +1,4 @@
-.PHONY: setup rclone-setup
+.PHONY: setup rclone-setup speaker-tuning-setup
 
 setup:
 	@if command -v python3 >/dev/null 2>&1; then \
@@ -12,3 +12,7 @@ setup:
 rclone-setup:
 	@command -v rclone >/dev/null 2>&1 || { echo "rclone is not installed; install the NixOS configuration first." >&2; exit 1; }
 	@rclone config
+
+speaker-tuning-setup:
+	@command -v speaker-tuning-setup >/dev/null 2>&1 || { echo "speaker-tuning-setup is not installed; rebuild the NixOS configuration first." >&2; exit 1; }
+	@speaker-tuning-setup

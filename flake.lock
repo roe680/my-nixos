@@ -525,6 +525,7 @@
         "noctalia": "noctalia",
         "noctalia-greeter": "noctalia-greeter",
         "quickshell": "quickshell",
+        "speaker-tuning-to-easyeffects": "speaker-tuning-to-easyeffects",
         "xdg-portal-termfilepickers": "xdg-portal-termfilepickers",
         "zen-browser": "zen-browser",
         "zjstatus": "zjstatus"
@@ -548,6 +549,23 @@
       "original": {
         "owner": "oxalica",
         "repo": "rust-overlay",
+        "type": "github"
+      }
+    },
+    "speaker-tuning-to-easyeffects": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795980977,
+        "narHash": "sha256-qGfL/dTMQzLntlLf9tH0MV2FX8KvWMAiuT/MU4+BpHg=",
+        "owner": "antoinecellerier",
+        "repo": "speaker-tuning-to-easyeffects",
+        "rev": "f37f847d2f3e9e7dcb52448e7199e2523627ead4",
+        "type": "github"
+      },
+      "original": {
+        "owner": "antoinecellerier",
+        "ref": "v2026.11.1",
+        "repo": "speaker-tuning-to-easyeffects",
         "type": "github"
       }
     },

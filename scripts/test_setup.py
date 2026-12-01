@@ -12,6 +12,7 @@ from setup import (
     validate_mount_point,
     validate_remote,
 )
+from dmmgameplayer_uri import find_running_player, valid_uri
 
 
 class SetupTests(unittest.TestCase):
@@ -73,6 +74,35 @@ class SetupTests(unittest.TestCase):
             public_key.write_text("-----BEGIN OPENSSH PRIVATE KEY-----\n", encoding="utf-8")
             with self.assertRaises(ValueError):
                 read_ssh_public_keys(str(public_key))
+
+    def test_dmm_uri_handler_accepts_only_its_scheme(self):
+        self.assertTrue(valid_uri("dmmgameplayer://play?id=123"))
+        self.assertFalse(valid_uri("https://example.com/"))
+        self.assertFalse(valid_uri("dmmgameplayer://["))
+
+    def test_finds_running_player_and_uses_its_prefix(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            proc_root = Path(temporary)
+            process = proc_root / "123"
+            process.mkdir()
+            (process / "cmdline").write_bytes(
+                b"wine\0C:\\Program Files\\DMMGamePlayer\\DMMGamePlayer.exe\0"
+            )
+            (process / "environ").write_bytes(
+                b"WINEPREFIX=/home/test/pfx\0STEAM_COMPAT_DATA_PATH=/home/test\0"
+            )
+
+            self.assertEqual(
+                find_running_player(proc_root),
+                (
+                    "C:\\Program Files\\DMMGamePlayer\\DMMGamePlayer.exe",
+                    "/home/test/pfx",
+                    {
+                        "WINEPREFIX": "/home/test/pfx",
+                        "STEAM_COMPAT_DATA_PATH": "/home/test",
+                    },
+                ),
+            )
 
 
 if __name__ == "__main__":

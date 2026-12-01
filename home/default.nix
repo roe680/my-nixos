@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  inputs,
   username,
   machineSettings ? { },
   ...
@@ -48,6 +49,33 @@ let
       ${pkgs.rclone}/bin/rclone mount ${remote} "$HOME"/${path} --vfs-cache-mode writes &
     ''
   ) rcloneMounts;
+  windowsRoot =
+    let
+      windows = machineSettings.windows or null;
+    in
+    if windows == null then "/mnt/windows/Windows" else "${windows.mountPoint}/Windows";
+  speakerTuningPython = pkgs.python3.withPackages (
+    pythonPackages: with pythonPackages; [
+      numpy
+      scipy
+      rich
+      rich-argparse
+      argcomplete
+    ]
+  );
+  speakerTuningSetup = pkgs.writeShellScriptBin "speaker-tuning-setup" ''
+    set -eu
+    converter="${inputs.speaker-tuning-to-easyeffects}/dolby_to_easyeffects.py"
+    if [ "$#" -gt 0 ]; then
+      exec ${speakerTuningPython}/bin/python "$converter" "$@"
+    fi
+    windows="${lib.escapeShellArg windowsRoot}"
+    if [ ! -d "$windows" ]; then
+      echo "Windows directory not found at $windows. Mount the Windows partition or pass a driver path/--windows PATH." >&2
+      exit 1
+    fi
+    exec ${speakerTuningPython}/bin/python "$converter" --windows "$windows" --autoload
+  '';
 
   # ASUS keyboard backlight cycles through off / low / medium / high.
   asusKbdBacklight = pkgs.writeShellScriptBin "asus-kbd-backlight" ''
@@ -136,18 +164,16 @@ let
     ];
   };
   hyprlandExecBind = key: command: hyprlandBind key "hl.dsp.exec_cmd(${builtins.toJSON command})";
-  hyprlandRepeatExecBind =
-    key: command:
-    {
-      _args = [
-        key
-        (lib.generators.mkLuaInline "hl.dsp.exec_cmd(${builtins.toJSON command})")
-        {
-          repeating = true;
-          locked = true;
-        }
-      ];
-    };
+  hyprlandRepeatExecBind = key: command: {
+    _args = [
+      key
+      (lib.generators.mkLuaInline "hl.dsp.exec_cmd(${builtins.toJSON command})")
+      {
+        repeating = true;
+        locked = true;
+      }
+    ];
+  };
   hyprlandBinds = [
     (hyprlandExecBind "SUPER + T" "${ghostty} +new-window")
     (hyprlandExecBind "SUPER + D" noctaliaLauncher)
@@ -232,6 +258,7 @@ in
 
   home.packages = [
     sessionStartup
+    speakerTuningSetup
     pkgs.swaylock
     asusKbdBacklight
   ];
@@ -303,6 +330,14 @@ in
       enable = true;
       setSessionVariables = true;
     };
+  };
+
+  home.file.".local/bin/dmmgameplayer-uri" = {
+    executable = true;
+    text = ''
+      #!${pkgs.runtimeShell}
+      exec ${pkgs.python3}/bin/python ${../scripts/dmmgameplayer_uri.py} "$@"
+    '';
   };
 
   wayland.windowManager.hyprland = {
