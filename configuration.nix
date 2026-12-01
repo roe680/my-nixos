@@ -1,5 +1,6 @@
 {
   lib,
+  inputs,
   machineSettings ? { },
   pkgs,
   hostname,
@@ -11,6 +12,8 @@
     enablePkexecWrapper = true;
   };
   imports = [
+    inputs.impermanence.nixosModules.impermanence
+    ./impermanence.nix
     ./google.nix
     ./steam.nix
     ./niri.nix

@@ -4,6 +4,7 @@
 
 - NixOS hostname and login name
 - ASUS hardware profile (auto-detected when possible) or generic hardware profile
+- Optional Btrfs root reset on every boot (off by default)
 - Optional Windows filesystem UUID, mount path, and EFI device handle
 - Optional rclone remotes and directories under the home directory
 - Optional SSH public key for passwordless remote login
@@ -40,6 +41,37 @@ make rclone-setup
 ```
 
 This runs `rclone config`; credentials are stored in the user's rclone configuration, not in this repository. Do not commit machine-specific edits to `machine-settings.nix` or generated hardware configuration.
+
+The optional ephemeral-root mode is intended for a **fresh installation only** and defaults off. When enabled, initrd replaces `@root` with a snapshot of `@root-blank` on every boot. It requires `@root`, `@root-blank`, `@home`, `@nix`, `@log`, `@persist`, and `@snapshots` on the same Btrfs filesystem. `/var/lib`, `/etc/nixos`, `/etc/ssh`, and `/etc/machine-id` are persisted under `@persist`. The mode validates that `/`, `/home`, `/nix`, `/var/log`, `/persist`, and `/.snapshots` are mounted from the expected subvolumes; missing or mismatched mounts prevent evaluation. `make setup` does not create, format, or migrate subvolumes.
+
+For this mode, create the subvolumes and mount the target **before** asking `make setup` to generate `hardware-configuration.nix`. For example, from the installer, substitute the actual Btrfs device and ESP:
+
+```sh
+mount -o subvolid=5 /dev/disk/by-uuid/<btrfs-uuid> /mnt
+for subvol in @root @root-blank @home @nix @log @persist @snapshots; do
+  btrfs subvolume create "/mnt/$subvol"
+done
+mkdir -p /mnt/@root-blank/boot /mnt/@root-blank/home /mnt/@root-blank/nix \
+  /mnt/@root-blank/persist /mnt/@root-blank/.snapshots /mnt/@root-blank/var/log \
+  /mnt/@root-blank/etc/nixos /mnt/@root-blank/etc/ssh /mnt/@root-blank/var/lib
+btrfs property set -ts /mnt/@root-blank ro true
+
+mkdir -p /mnt/target
+mount -o subvol=@root /dev/disk/by-uuid/<btrfs-uuid> /mnt/target
+mkdir -p /mnt/target/boot /mnt/target/home /mnt/target/nix \
+  /mnt/target/persist /mnt/target/.snapshots /mnt/target/var/log
+mount -o subvol=@home /dev/disk/by-uuid/<btrfs-uuid> /mnt/target/home
+mount -o subvol=@nix /dev/disk/by-uuid/<btrfs-uuid> /mnt/target/nix
+mount -o subvol=@log /dev/disk/by-uuid/<btrfs-uuid> /mnt/target/var/log
+mount -o subvol=@persist /dev/disk/by-uuid/<btrfs-uuid> /mnt/target/persist
+mount -o subvol=@snapshots /dev/disk/by-uuid/<btrfs-uuid> /mnt/target/.snapshots
+mount /dev/disk/by-uuid/<esp-uuid> /mnt/target/boot
+mkdir -p /mnt/target/persist/etc/nixos
+```
+
+Clone the repository into `/mnt/target/persist/etc/nixos` and run `make setup` there. Generate the hardware configuration against `/mnt/target`, then install with `nixos-install --root /mnt/target --flake /mnt/target/persist/etc/nixos#<hostname> --no-root-passwd`; this keeps `/etc/nixos` available after the first root reset. `@root-blank` must remain a baseline containing the mountpoint directories shown above; the initrd service checks that it exists before replacing `@root`. Boot-time deletion and replacement have only been build-tested, not exercised on a real disk, so verify backups and the mounted layout before enabling this on a machine.
+
+Do not enable this on the existing installation unless you have separately planned and verified a migration. The committed machine settings keep `ephemeralRoot = false`, so the current `@` root remains persistent.
 
 Other account setup is intentionally left to each user: sign in to 1Password and Steam, and run `gh auth login` if you use GitHub CLI. The agenix files in this repository are only scaffolding; no encrypted secrets are currently enabled. If you later add secrets, provision the age identity and recipients separately. Ollama is enabled, but models are not pre-downloaded; pull only the models you want after installation.
 

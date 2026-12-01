@@ -159,6 +159,9 @@ def collect_settings():
     hardware_profile = prompt_validated(
         "Hardware profile (asus/generic)", validate_hardware_profile, detected_profile
     )
+    ephemeral_root = prompt_yes_no(
+        "Enable Btrfs root reset at every boot (new installation only)", default=False
+    )
 
     ssh_key_path = input(
         "Path to an SSH public key for remote login (blank to skip): "
@@ -200,6 +203,7 @@ def collect_settings():
         "hostname": hostname,
         "username": username,
         "hardwareProfile": hardware_profile,
+        "ephemeralRoot": ephemeral_root,
         "windows": windows,
         "windowsEfiDeviceHandle": windows_efi_handle,
         "rcloneMounts": rclone_mounts,
@@ -213,6 +217,7 @@ def render_settings(settings):
         f"  hostname = {nix_string(settings['hostname'])};",
         f"  username = {nix_string(settings['username'])};",
         f"  hardwareProfile = {nix_string(settings['hardwareProfile'])};",
+        "  ephemeralRoot = " + ("true" if settings["ephemeralRoot"] else "false") + ";",
         "",
     ]
     windows = settings["windows"]

@@ -28,6 +28,7 @@ class SetupTests(unittest.TestCase):
                 "hostname": "new-host",
                 "username": "roe",
                 "hardwareProfile": "asus",
+                "ephemeralRoot": False,
                 "windows": {"uuid": "ABCD1234", "mountPoint": "/mnt/windows"},
                 "windowsEfiDeviceHandle": None,
                 "rcloneMounts": [{"remote": "drive:", "path": "cloud/drive"}],
@@ -37,10 +38,27 @@ class SetupTests(unittest.TestCase):
 
         self.assertIn('hostname = "new-host";', rendered)
         self.assertIn('hardwareProfile = "asus";', rendered)
+        self.assertIn("ephemeralRoot = false;", rendered)
         self.assertIn('mountPoint = "/mnt/windows";', rendered)
         self.assertIn('{ remote = "drive:"; path = "cloud/drive"; }', rendered)
         self.assertIn("ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIA", rendered)
         self.assertNotIn("password", rendered)
+
+    def test_render_settings_enables_ephemeral_root_when_selected(self):
+        rendered = render_settings(
+            {
+                "hostname": "new-host",
+                "username": "roe",
+                "hardwareProfile": "asus",
+                "ephemeralRoot": True,
+                "windows": None,
+                "windowsEfiDeviceHandle": None,
+                "rcloneMounts": [],
+                "sshAuthorizedKeys": [],
+            }
+        )
+
+        self.assertIn("ephemeralRoot = true;", rendered)
 
     def test_mount_paths_must_stay_in_their_allowed_roots(self):
         self.assertEqual(validate_mount_point("/mnt/windows"), "/mnt/windows")
