@@ -19,7 +19,7 @@
 | 情報 | どこで確認・決定するか |
 |---|---|
 | ホスト名、ログイン名 | 自分で決める。`make setup` で入力 |
-| ASUS / genericプロファイル | ASUS自動候補はメーカー名による判定で、機種一致の保証ではない。下記「ハードウェアプロファイル」を参照 |
+| UX3405CA / genericプロファイル | ASUS UX3405CAだけをDMIのメーカー名と製品名で判定。それ以外はgeneric |
 | インストール先ディスク、パーティション | UEFI/Windowsを確認してから決定。`make setup` は作成・削除しない |
 | LinuxのESP（EFI System Partition） | ESPのデバイスとUUID。通常は `/boot` にマウント |
 | WindowsのEFIハンドル | Windowsが別ESPにある場合、対象PCのUEFI Shellで確認。`HD0b` は現在のPCで確認済みの値であり、他PCには流用しない |
@@ -182,7 +182,7 @@ setupは、指定したrootが正確なマウントポイントか確認し、`n
 
 ### hardware profileの注意
 
-`make setup` のASUS自動候補はDMIのメーカー名による判定で、正確な機種までは判定しません。このリポジトリのASUS profileには `i915.force_probe` / `xe.force_probe` など現行機種を前提にした設定があります。同じ機種であることを確認できないASUS PCでは、まず `generic` を選ぶか、ASUS固有行を個別に監査してください。genericでも共通の開発環境やMPLAB Xなどは設定されます。
+`make setup` はDMIのメーカー名と製品名がそれぞれASUS、UX3405CAに一致するときだけ `ux3405ca` を候補にします。それ以外は `generic` が候補です。`ux3405ca` profileには `i915.force_probe` / `xe.force_probe`、NPU、タッチパッド名など機種固有の設定があります。異なる機種では選ばないでください。genericでも共通の開発環境やMPLAB Xなどは設定されます。
 
 ### hardware configを単独で出力したい場合
 

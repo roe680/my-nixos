@@ -1,7 +1,6 @@
 {
   inputs,
   pkgs,
-  pkgs-stable,
   username,
   ...
 }:
@@ -49,7 +48,7 @@
   services = {
     kanata = {
       enable = true;
-      package = pkgs-stable.kanata;
+      package = pkgs.kanata;
       keyboards.default.config = ''
         (defsrc
           caps

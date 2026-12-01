@@ -26,7 +26,7 @@
     ./template.nix
     ./audio.nix
     ./bluetooth.nix
-    ./docker.nix
+    ./podman.nix
     ./secrets.nix
     ./virtualisation.nix
   ];
@@ -77,7 +77,6 @@
     isNormalUser = true;
     extraGroups = [
       "wheel"
-      "docker"
       "audio"
       "video"
       "networkmanager"

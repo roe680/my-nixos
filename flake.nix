@@ -4,7 +4,6 @@
 
     nix-gaming.url = "github:fufexan/nix-gaming";
     niri.url = "github:sodiboo/niri-flake";
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-24.11";
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
     microchip = {
       url = "github:cormacc/nix-microchip";
@@ -40,7 +39,7 @@
       flake = false;
     };
     xdg-portal-termfilepickers = {
-      url = "github:Guekka/xdg-desktop-portal-termfilepickers"; # ← ここを修正
+      url = "github:Guekka/xdg-desktop-portal-termfilepickers";
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
     quickshell = {
@@ -57,7 +56,6 @@
   };
   outputs =
     {
-      nixpkgs,
       nixpkgs-unstable,
       home-manager,
       agenix,
@@ -75,10 +73,6 @@
           zjstatus = zjstatus.packages.${prev.stdenv.hostPlatform.system}.default;
         })
       ];
-      pkgs-stable = import nixpkgs {
-        inherit system overlays;
-        config.allowUnfree = true;
-      };
     in
     {
       homeManagerModules = {
@@ -92,7 +86,6 @@
         specialArgs = {
           inherit
             inputs
-            pkgs-stable
             machineSettings
             username
             hostname
@@ -100,21 +93,7 @@
         };
         modules = [
           ./configuration.nix
-          {
-            nixpkgs.overlays = overlays ++ [
-              (_: prev: {
-                linuxPackages_zen = prev.linuxPackages_zen.extend (
-                  kernelFinal: kernelPrev: {
-                    v4l2loopback = kernelPrev.v4l2loopback.overrideAttrs (old: {
-                      postInstall = (old.postInstall or "") + ''
-                        rm -f "$out/lib/modules/${kernelFinal.kernel.modDirVersion}"/modules.*
-                      '';
-                    });
-                  }
-                );
-              })
-            ];
-          }
+          { nixpkgs.overlays = overlays; }
           home-manager.nixosModules.home-manager
           {
             home-manager = {

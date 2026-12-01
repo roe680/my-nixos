@@ -5,7 +5,7 @@ For the complete from-scratch installer procedure, including firmware, disk layo
 `make setup` collects machine-specific settings for the flake:
 
 - NixOS hostname and login name
-- ASUS hardware profile (auto-detected when possible) or generic hardware profile
+- UX3405CA-specific profile (only suggested on an exact DMI model match) or generic profile
 - Optional Btrfs root reset on every boot (off by default)
 - Optional Windows filesystem UUID/mount path, and an independent EFI device handle for Windows on a separate ESP
 - Optional rclone remotes and directories under the home directory
@@ -22,7 +22,7 @@ make setup
 
 If asked to generate hardware configuration, enter the mounted target root (usually `/mnt`). It must be an exact mount point; a fresh installation does not need to contain `/etc/os-release`. The generated file is syntax-checked with `nix-instantiate --parse` before replacing the repository's `hardware-configuration.nix`; malformed output is rejected and the previous file is retained as a timestamped backup. The generator detects the filesystems as they are mounted, so complete the storage layout before accepting this step.
 
-During setup, the ASUS profile is suggested when the installer detects an ASUS system, but you can select the generic profile instead. Keep manual, model-specific settings in `hardware.nix`, not `hardware-configuration.nix`. The `asus` profile enables the existing ASUS kernel parameters, modules, NPU/graphics settings, `asusd`, and touchpad rules. The `generic` profile omits those ASUS-specific settings while retaining shared development udev rules and MPLAB X. The Intel NPU module import is in `hardware.nix`, so regenerating the generated file will not remove it.
+During setup, the `ux3405ca` profile is suggested only when the installer identifies an ASUS UX3405CA by DMI vendor and product name. It enables model-specific kernel parameters, modules, NPU/graphics settings, `asusd`, touchpad, and device rules. Choose `generic` for any other model; it retains shared development udev rules and MPLAB X. Keep manual hardware settings in `hardware.nix`, not the generated `hardware-configuration.nix`.
 
 After confirming the generated configuration, install using the hostname selected during setup:
 

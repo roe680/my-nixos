@@ -76,10 +76,11 @@ converter.
 | `BTRFS-EPHEMERAL.md` | Optional ephemeral-root installation |
 
 The tracked machine settings and hardware configuration are specific to the
-maintainer's system. Review them and run `make setup` before using this flake
+maintainer's UX3405CA. Review them and run `make setup` before using this flake
 on another machine; do not reuse its disk identifiers or Windows EFI handle.
-The main Home Manager configuration also contains user-specific defaults;
-review `home/default.nix` before applying it to another account.
+The main Home Manager configuration and `home/development.nix` also contain
+user-specific defaults; review them before applying this setup to another
+account.
 
 ## Setup and safety
 
@@ -90,5 +91,4 @@ for fresh installations only; its real-disk boot behavior has not been tested.
 
 Local Windows driver extracts and generated tuning data must not be committed.
 The directories `speaker-tuning-local/` and `speaker-tuning-output/` are
-ignored by Git. The repository currently has no `LICENSE` file, so public
-availability should not be taken as permission to reuse or redistribute it.
+ignored by Git. The repository is licensed under the [MIT License](./LICENSE).

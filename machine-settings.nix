@@ -1,7 +1,7 @@
 {
   hostname = "nixos";
   username = "roe";
-  hardwareProfile = "asus";
+  hardwareProfile = "ux3405ca";
   ephemeralRoot = false;
 
   # Filled by `make setup` for the local machine.

@@ -7,7 +7,7 @@ from unittest.mock import patch
 from setup import (
     collect_settings,
     generate_hardware_config,
-    hardware_profile_for_vendor,
+    hardware_profile_for_model,
     nix_string,
     read_ssh_public_keys,
     render_settings,
@@ -40,7 +40,7 @@ class SetupTests(unittest.TestCase):
             {
                 "hostname": "new-host",
                 "username": "roe",
-                "hardwareProfile": "asus",
+                "hardwareProfile": "ux3405ca",
                 "ephemeralRoot": False,
                 "windows": {"uuid": "ABCD1234", "mountPoint": "/mnt/windows"},
                 "windowsEfiDeviceHandle": None,
@@ -50,7 +50,7 @@ class SetupTests(unittest.TestCase):
         )
 
         self.assertIn('hostname = "new-host";', rendered)
-        self.assertIn('hardwareProfile = "asus";', rendered)
+        self.assertIn('hardwareProfile = "ux3405ca";', rendered)
         self.assertIn("ephemeralRoot = false;", rendered)
         self.assertIn('mountPoint = "/mnt/windows";', rendered)
         self.assertIn('{ remote = "drive:"; path = "cloud/drive"; }', rendered)
@@ -62,7 +62,7 @@ class SetupTests(unittest.TestCase):
             {
                 "hostname": "new-host",
                 "username": "roe",
-                "hardwareProfile": "asus",
+                "hardwareProfile": "ux3405ca",
                 "ephemeralRoot": True,
                 "windows": None,
                 "windowsEfiDeviceHandle": None,
@@ -87,14 +87,24 @@ class SetupTests(unittest.TestCase):
             validate_remote("not-a-remote")
 
     def test_hardware_profile_accepts_only_supported_profiles(self):
-        self.assertEqual(validate_hardware_profile("asus"), "asus")
+        self.assertEqual(validate_hardware_profile("ux3405ca"), "ux3405ca")
         self.assertEqual(validate_hardware_profile("generic"), "generic")
         with self.assertRaises(ValueError):
             validate_hardware_profile("unknown")
 
     def test_hardware_profile_detection(self):
-        self.assertEqual(hardware_profile_for_vendor("ASUSTeK COMPUTER INC."), "asus")
-        self.assertEqual(hardware_profile_for_vendor("Acme Computers"), "generic")
+        self.assertEqual(
+            hardware_profile_for_model("ASUSTeK COMPUTER INC.", "Zenbook UX3405CA"),
+            "ux3405ca",
+        )
+        self.assertEqual(
+            hardware_profile_for_model("ASUSTeK COMPUTER INC.", "ROG Zephyrus"),
+            "generic",
+        )
+        self.assertEqual(
+            hardware_profile_for_model("Acme Computers", "UX3405CA"),
+            "generic",
+        )
 
     def test_reads_only_ssh_public_key_files(self):
         with tempfile.TemporaryDirectory() as temporary:

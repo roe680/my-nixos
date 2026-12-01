@@ -81,6 +81,7 @@ in
     boot.initrd.systemd = {
       initrdBin = [
         pkgs.btrfs-progs
+        pkgs.findutils
         pkgs.util-linux
       ];
       services.reset-btrfs-root = {
@@ -94,6 +95,18 @@ in
           "local-fs-pre.target"
         ];
         script = ''
+          set -eu
+
+          delete_subvolume_tree() {
+            local target="$1"
+            while IFS= read -r -d "" subvolume; do
+              if ${btrfs} subvolume show "$subvolume" >/dev/null 2>&1; then
+                ${btrfs} subvolume delete "$subvolume"
+              fi
+            done < <(find "$target" -mindepth 1 -depth -type d -print0)
+            ${btrfs} subvolume delete "$target"
+          }
+
           mkdir -p /btrfs-top
           mount -t btrfs -o subvolid=5 ${lib.escapeShellArg rootDevice} /btrfs-top
           trap 'umount /btrfs-top' EXIT
@@ -104,12 +117,12 @@ in
           fi
 
           if [ -e /btrfs-top/@root-new ]; then
-            ${btrfs} subvolume delete /btrfs-top/@root-new
+            delete_subvolume_tree /btrfs-top/@root-new
           fi
           ${btrfs} subvolume snapshot /btrfs-top/@root-blank /btrfs-top/@root-new
 
           if [ -e /btrfs-top/@root ]; then
-            ${btrfs} subvolume delete /btrfs-top/@root
+            delete_subvolume_tree /btrfs-top/@root
           fi
           mv /btrfs-top/@root-new /btrfs-top/@root
         '';

@@ -1,15 +1,12 @@
 { pkgs, ... }:
 
 {
-  # rootless Podman (docker コマンド互換)
+  # Rootless Podman with Docker CLI compatibility.
   virtualisation.podman = {
     enable = true;
     dockerCompat = true;
     defaultNetwork.settings.dns_enabled = true;
   };
-
-  # Docker に戻す場合:
-  # virtualisation.docker.enable = true;
 
   environment.systemPackages = with pkgs; [
     lazydocker

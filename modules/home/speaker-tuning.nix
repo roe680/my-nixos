@@ -26,7 +26,7 @@ let
     if [ "$#" -gt 0 ]; then
       exec ${python}/bin/python "$converter" "$@"
     fi
-    windows="${lib.escapeShellArg cfg.windowsRoot}"
+    windows=${lib.escapeShellArg cfg.windowsRoot}
     if [ ! -d "$windows" ]; then
       echo "Windows directory not found at $windows. Mount the Windows partition or pass a driver path/--windows PATH." >&2
       exit 1

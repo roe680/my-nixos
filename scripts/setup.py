@@ -34,22 +34,25 @@ def validate_username(value):
 
 
 def validate_hardware_profile(value):
-    if value not in ("asus", "generic"):
-        raise ValueError("Choose either 'asus' or 'generic'.")
+    if value not in ("ux3405ca", "generic"):
+        raise ValueError("Choose either 'ux3405ca' or 'generic'.")
     return value
 
 
-def hardware_profile_for_vendor(vendor):
-    return "asus" if "asus" in vendor.casefold() else "generic"
+def hardware_profile_for_model(vendor, product_name):
+    is_ux3405ca = "asus" in vendor.casefold() and "ux3405ca" in product_name.casefold()
+    return "ux3405ca" if is_ux3405ca else "generic"
 
 
 def detect_hardware_profile():
     vendor_file = Path("/sys/class/dmi/id/sys_vendor")
+    product_file = Path("/sys/class/dmi/id/product_name")
     try:
         vendor = vendor_file.read_text(encoding="utf-8").strip().lower()
+        product_name = product_file.read_text(encoding="utf-8").strip().lower()
     except OSError:
         return "generic"
-    return hardware_profile_for_vendor(vendor)
+    return hardware_profile_for_model(vendor, product_name)
 
 
 def validate_uuid(value):
@@ -157,7 +160,7 @@ def collect_settings():
     detected_profile = detect_hardware_profile()
     print(f"Detected hardware profile: {detected_profile}")
     hardware_profile = prompt_validated(
-        "Hardware profile (asus/generic)", validate_hardware_profile, detected_profile
+        "Hardware profile (ux3405ca/generic)", validate_hardware_profile, detected_profile
     )
     ephemeral_root = prompt_yes_no(
         "Enable Btrfs root reset at every boot (new installation only)", default=False

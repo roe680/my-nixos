@@ -126,6 +126,11 @@ Only on a disposable test installation, create an unpersisted file such as
 home-directory data remains. Do not perform this test on a system containing
 data you need.
 
+In a disposable VM, also change the user's password with `passwd`, run
+`nixos-rebuild switch --flake /etc/nixos#<hostname>`, reboot, and verify that
+the new password still works. This password-change/rebuild cycle has not yet
+been VM-tested.
+
 The persistent paths include `/var/lib`, `/etc/nixos`, `/etc/ssh`,
 `/etc/NetworkManager/system-connections`, `/etc/machine-id`, and `/etc/shadow`.
 The configuration also requires `/persist` and `/nix` early in boot. Review
