@@ -1,5 +1,7 @@
 # NixOS setup on another machine
 
+For the complete from-scratch installer procedure, including firmware, disk layout, Windows EFI, Btrfs, and first-boot checks, see [INSTALLATION.md](./INSTALLATION.md).
+
 `make setup` collects machine-specific settings for the flake:
 
 - NixOS hostname and login name
@@ -34,6 +36,8 @@ The configuration disables SSH password authentication. If you need SSH access, 
 nixos-enter --root /mnt -c 'passwd <username>'
 ```
 
+For ephemeral root, set the password in the target after installation and copy the target's `/etc/shadow` into the mounted `@persist` subvolume before the first boot. See [INSTALLATION.md](./INSTALLATION.md) for the exact command and target paths.
+
 After booting the new system, configure cloud credentials interactively:
 
 ```sh
@@ -42,7 +46,7 @@ make rclone-setup
 
 This runs `rclone config`; credentials are stored in the user's rclone configuration, not in this repository. Do not commit machine-specific edits to `machine-settings.nix` or generated hardware configuration.
 
-The optional ephemeral-root mode is intended for a **fresh installation only** and defaults off. When enabled, initrd replaces `@root` with a snapshot of `@root-blank` on every boot. It requires `@root`, `@root-blank`, `@home`, `@nix`, `@log`, `@persist`, and `@snapshots` on the same Btrfs filesystem. `/var/lib`, `/etc/nixos`, `/etc/ssh`, and `/etc/machine-id` are persisted under `@persist`. The mode validates that `/`, `/home`, `/nix`, `/var/log`, `/persist`, and `/.snapshots` are mounted from the expected subvolumes; missing or mismatched mounts prevent evaluation. `make setup` does not create, format, or migrate subvolumes.
+The optional ephemeral-root mode is intended for a **fresh installation only** and defaults off. When enabled, initrd replaces `@root` with a snapshot of `@root-blank` on every boot. It requires `@root`, `@root-blank`, `@home`, `@nix`, `@log`, `@persist`, and `@snapshots` on the same Btrfs filesystem. `/var/lib`, `/etc/nixos`, `/etc/ssh`, `/etc/NetworkManager/system-connections`, `/etc/machine-id`, and `/etc/shadow` are persisted under `@persist`. The mode validates that `/`, `/home`, `/nix`, `/var/log`, `/persist`, and `/.snapshots` are mounted from the expected subvolumes; missing or mismatched mounts prevent evaluation. `make setup` does not create, format, or migrate subvolumes.
 
 For this mode, create the subvolumes and mount the target **before** asking `make setup` to generate `hardware-configuration.nix`. For example, from the installer, substitute the actual Btrfs device and ESP:
 
@@ -53,7 +57,8 @@ for subvol in @root @root-blank @home @nix @log @persist @snapshots; do
 done
 mkdir -p /mnt/@root-blank/boot /mnt/@root-blank/home /mnt/@root-blank/nix \
   /mnt/@root-blank/persist /mnt/@root-blank/.snapshots /mnt/@root-blank/var/log \
-  /mnt/@root-blank/etc/nixos /mnt/@root-blank/etc/ssh /mnt/@root-blank/var/lib
+  /mnt/@root-blank/etc/nixos /mnt/@root-blank/etc/ssh /mnt/@root-blank/var/lib \
+  /mnt/@root-blank/etc/NetworkManager/system-connections
 btrfs property set -ts /mnt/@root-blank ro true
 
 mkdir -p /mnt/target
