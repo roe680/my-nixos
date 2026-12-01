@@ -2,7 +2,6 @@
   config,
   lib,
   pkgs,
-  inputs,
   username,
   machineSettings ? { },
   ...
@@ -49,34 +48,6 @@ let
       ${pkgs.rclone}/bin/rclone mount ${remote} "$HOME"/${path} --vfs-cache-mode writes &
     ''
   ) rcloneMounts;
-  windowsRoot =
-    let
-      windows = machineSettings.windows or null;
-    in
-    if windows == null then "/mnt/windows/Windows" else "${windows.mountPoint}/Windows";
-  speakerTuningPython = pkgs.python3.withPackages (
-    pythonPackages: with pythonPackages; [
-      numpy
-      scipy
-      rich
-      rich-argparse
-      argcomplete
-    ]
-  );
-  speakerTuningSetup = pkgs.writeShellScriptBin "speaker-tuning-setup" ''
-    set -eu
-    converter="${inputs.speaker-tuning-to-easyeffects}/dolby_to_easyeffects.py"
-    if [ "$#" -gt 0 ]; then
-      exec ${speakerTuningPython}/bin/python "$converter" "$@"
-    fi
-    windows="${lib.escapeShellArg windowsRoot}"
-    if [ ! -d "$windows" ]; then
-      echo "Windows directory not found at $windows. Mount the Windows partition or pass a driver path/--windows PATH." >&2
-      exit 1
-    fi
-    exec ${speakerTuningPython}/bin/python "$converter" --windows "$windows" --autoload
-  '';
-
   # ASUS keyboard backlight cycles through off / low / medium / high.
   asusKbdBacklight = pkgs.writeShellScriptBin "asus-kbd-backlight" ''
     set -eu
@@ -254,11 +225,12 @@ in
     ./apps.nix
     ./noctalia.nix
     ../templates/home/rust.nix
+    ../modules/home/speaker-tuning.nix
+    ../modules/home/dmmgameplayer.nix
   ];
 
   home.packages = [
     sessionStartup
-    speakerTuningSetup
     pkgs.swaylock
     asusKbdBacklight
   ];
@@ -308,36 +280,12 @@ in
         + "\nexec_once=${sessionStartup}/bin/session-startup --mango\n";
     };
 
-    desktopEntries.dmmgameplayer-uri = {
-      name = "DMMGamePlayer URI Handler";
-      exec = "${config.home.homeDirectory}/.local/bin/dmmgameplayer-uri %u";
-      type = "Application";
-      terminal = false;
-      noDisplay = true;
-      mimeType = [
-        "x-scheme-handler/dmmgameplayer"
-      ];
-    };
-
-    mimeApps = {
-      enable = true;
-      defaultApplications = {
-        "x-scheme-handler/dmmgameplayer" = "dmmgameplayer-uri.desktop";
-      };
-    };
+    mimeApps.enable = true;
     enable = true;
     userDirs = {
       enable = true;
       setSessionVariables = true;
     };
-  };
-
-  home.file.".local/bin/dmmgameplayer-uri" = {
-    executable = true;
-    text = ''
-      #!${pkgs.runtimeShell}
-      exec ${pkgs.python3}/bin/python ${../scripts/dmmgameplayer_uri.py} "$@"
-    '';
   };
 
   wayland.windowManager.hyprland = {

@@ -1,0 +1,9 @@
+/result
+/result-*
+__pycache__/
+*.py[cod]
+*.backup-*
+
+# Local Windows driver extracts and generated speaker tuning files.
+/speaker-tuning-local/
+/speaker-tuning-output/

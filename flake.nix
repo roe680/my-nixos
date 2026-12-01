@@ -81,6 +81,12 @@
       };
     in
     {
+      homeManagerModules = {
+        dmmgameplayer = import ./modules/home/dmmgameplayer.nix;
+        speaker-tuning =
+          moduleArgs: import ./modules/home/speaker-tuning.nix (moduleArgs // { inherit inputs; });
+      };
+
       nixosConfigurations.${hostname} = nixpkgs-unstable.lib.nixosSystem {
         inherit system;
         specialArgs = {
