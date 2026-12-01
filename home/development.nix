@@ -42,6 +42,7 @@
     comma
     nix-index
     nix-tree
+    nix-du
 
     # Nix lint/format tools
     nixfmt

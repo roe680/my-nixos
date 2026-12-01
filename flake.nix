@@ -57,8 +57,9 @@
     }@inputs:
     let
       system = "x86_64-linux";
-      hostname = "nixos";
-      username = "roe";
+      machineSettings = import ./machine-settings.nix;
+      hostname = machineSettings.hostname or "nixos";
+      username = machineSettings.username or "roe";
       overlays = with inputs; [
         microchip.overlays.default
         (_: prev: {
@@ -69,94 +70,15 @@
         inherit system overlays;
         config.allowUnfree = true;
       };
-      pkgs = import nixpkgs-unstable {
-        inherit system overlays;
-        config.allowUnfree = true;
-      };
-      espTools = [
-        "espflash"
-        "esp-generate"
-        "espup"
-      ];
     in
     {
-      devShells.${system} = {
-        esp = pkgs.mkShell {
-          packages = with pkgs; [
-            rustup
-            cargo
-            rustc
-            cargo-binstall
-            pkg-config
-            openssl
-            systemd
-          ];
-
-          shellHook = ''
-            export PATH="$HOME/.cargo/bin:$PATH"
-            cargo binstall --no-confirm --locked ${pkgs.lib.concatStringsSep " " espTools} || true
-
-            if command -v espup >/dev/null 2>&1; then
-              if [ ! -f "$HOME/export-esp.sh" ]; then
-                espup install
-              fi
-
-              if [ -f "$HOME/export-esp.sh" ]; then
-                source "$HOME/export-esp.sh"
-              fi
-            fi
-
-            export LIBCLANG_PATH="$HOME/.rustup/toolchains/esp/xtensa-esp32-elf-clang/esp-20.1.1_20250829/esp-clang/lib"
-            export PATH="$HOME/.rustup/toolchains/esp/xtensa-esp-elf/esp-15.2.0_20250920/xtensa-esp-elf/bin:$PATH"
-          '';
-        };
-
-        pic = pkgs.mkShell {
-          packages = [
-            pkgs.mplab-x
-            (pkgs.writeShellScriptBin "pic-write" ''
-              set -eu
-
-              if [ "$#" -ne 1 ]; then
-                echo "usage: pic-write firmware.hex" >&2
-                exit 2
-              fi
-
-              firmware=$1
-              if [ ! -f "$firmware" ]; then
-                echo "pic-write: HEX file not found: $firmware" >&2
-                exit 1
-              fi
-
-              exec ipecmd -TPSNAP -P18F47Q43 -F"$firmware" -E -M -OL
-            '')
-          ];
-          shellHook = ''
-            echo "PIC18F47Q43 / MPLAB SNAP environment"
-            echo "Write a HEX file with: pic-write firmware.hex"
-          '';
-        };
-
-        rp = pkgs.mkShell {
-          packages = with pkgs; [
-            rustup
-            cargo
-            rustc
-            cargo-generate
-            probe-rs-tools
-          ];
-          shellHook = ''
-            rustup target add thumbv6m-none-eabi thumbv8m.main-none-eabihf
-          '';
-        };
-      };
-
       nixosConfigurations.${hostname} = nixpkgs-unstable.lib.nixosSystem {
         inherit system;
         specialArgs = {
           inherit
             inputs
             pkgs-stable
+            machineSettings
             username
             hostname
             ;
@@ -188,7 +110,9 @@
                 inputs.noctalia.homeModules.default
               ];
               useUserPackages = true;
-              extraSpecialArgs = { inherit inputs username; };
+              extraSpecialArgs = {
+                inherit inputs machineSettings username;
+              };
               users.${username} = import ./home;
             };
           }

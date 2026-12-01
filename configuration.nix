@@ -1,4 +1,6 @@
 {
+  lib,
+  machineSettings ? { },
   pkgs,
   hostname,
   username,
@@ -24,6 +26,23 @@
     ./docker.nix
     ./secrets.nix
   ];
+  fileSystems =
+    let
+      windows = machineSettings.windows or null;
+    in
+    lib.optionalAttrs (windows != null) {
+      ${windows.mountPoint} = lib.mkForce {
+        device = "/dev/disk/by-uuid/${windows.uuid}";
+        fsType = "ntfs3";
+        options = [
+          "rw"
+          "uid=1000"
+          "gid=100"
+          "umask=022"
+          "nofail"
+        ];
+      };
+    };
   nixpkgs.config.permittedInsecurePackages = [ "ventoy-gtk3-1.1.18" ];
   systemd.services.NetworkManager-wait-online.enable = false;
   networking.nameservers = [
@@ -38,10 +57,12 @@
     systemd-boot = {
       enable = true;
       edk2-uefi-shell.enable = true;
-      windows."windows" = {
-        title = "Windows";
-        efiDeviceHandle = "HD0b";
-        sortKey = "a_windows";
+      windows = lib.optionalAttrs ((machineSettings.windowsEfiDeviceHandle or null) != null) {
+        "windows" = {
+          title = "Windows";
+          efiDeviceHandle = machineSettings.windowsEfiDeviceHandle;
+          sortKey = "a_windows";
+        };
       };
     };
 
@@ -59,6 +80,7 @@
       "input"
     ];
     shell = pkgs.nushell;
+    openssh.authorizedKeys.keys = machineSettings.sshAuthorizedKeys or [ ];
   };
   environment.shells = [ pkgs.nushell ];
   environment.pathsToLink = [

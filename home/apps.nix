@@ -10,6 +10,8 @@
     # or inputs.zen-browser.homeModules.twilight
     # or inputs.zen-browser.homeModules.twilight-official
   ];
+  services.easyeffects.enable = true;
+
   xdg.mimeApps = {
     defaultApplications = {
       "image/png" = "org.gnome.Loupe.desktop";
@@ -19,7 +21,6 @@
   };
 
   home.packages = with pkgs; [
-    easyeffects
     rust-rover
     gimp
     music-discord-rpc

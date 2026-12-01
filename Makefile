@@ -1,0 +1,14 @@
+.PHONY: setup rclone-setup
+
+setup:
+	@if command -v python3 >/dev/null 2>&1; then \
+		python3 ./scripts/setup.py; \
+	elif command -v nix-shell >/dev/null 2>&1; then \
+		nix-shell -p python3 --run 'python3 ./scripts/setup.py'; \
+	else \
+		echo "setup requires python3 or nix-shell." >&2; exit 1; \
+	fi
+
+rclone-setup:
+	@command -v rclone >/dev/null 2>&1 || { echo "rclone is not installed; install the NixOS configuration first." >&2; exit 1; }
+	@rclone config

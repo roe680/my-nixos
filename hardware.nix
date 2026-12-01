@@ -44,7 +44,10 @@ in
     ];
   };
 
-  environment.systemPackages = [ pkgs.asusctl ];
+  environment.systemPackages = [
+    pkgs.asusctl
+    pkgs.mplab-x
+  ];
 
   services = {
     asusd.enable = true;

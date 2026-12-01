@@ -19,6 +19,7 @@
     };
     flatpak.enable = true;
   };
+  programs.dconf.enable = true;
 
   xdg.portal = {
     enable = true;

@@ -13,7 +13,10 @@
     settings = {
       prefer-no-csd = true;
       input = {
-        keyboard.xkb.layout = "jp";
+        keyboard.xkb = {
+          layout = "jp";
+          model = "jp106";
+        };
         touchpad = {
           tap = true;
           natural-scroll = true;

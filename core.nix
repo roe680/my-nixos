@@ -72,12 +72,18 @@
       settings.PasswordAuthentication = false;
     };
     gnome.gnome-keyring.enable = true;
-    xserver.xkb.layout = "jp";
+    xserver.xkb = {
+      layout = "jp";
+      model = "jp106";
+    };
   };
+
+  console.keyMap = "jp106";
 
   networking.networkmanager.enable = true;
 
   i18n = {
+    defaultLocale = "ja_JP.UTF-8";
     supportedLocales = [
       "en_US.UTF-8/UTF-8"
       "ja_JP.UTF-8/UTF-8"

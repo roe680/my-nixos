@@ -6,7 +6,7 @@ From the `my-nixos` repository root, enter the RP development shell and generate
 a project:
 
 ```sh
-nix develop .#rp
+nix develop ./templates#rp
 cargo generate --path ./templates/cargo-generate/embassy-rp --name my-firmware
 ```
 

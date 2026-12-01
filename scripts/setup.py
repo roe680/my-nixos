@@ -1,0 +1,307 @@
+#!/usr/bin/env python3
+import base64
+import binascii
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+from datetime import datetime
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parent.parent
+SETTINGS_FILE = ROOT / "machine-settings.nix"
+HARDWARE_FILE = ROOT / "hardware-configuration.nix"
+
+
+def nix_string(value):
+    if "\n" in value or "\r" in value or "${" in value:
+        raise ValueError("Nix strings cannot contain newlines or interpolation.")
+    return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def validate_hostname(value):
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,62}", value):
+        raise ValueError("Use letters, numbers, and hyphens for the hostname.")
+    return value
+
+
+def validate_username(value):
+    if not re.fullmatch(r"[a-z_][a-z0-9_-]*\$?", value):
+        raise ValueError("Use a valid lowercase Linux username.")
+    return value
+
+
+def validate_uuid(value):
+    if not re.fullmatch(r"[A-Za-z0-9-]+", value):
+        raise ValueError("The filesystem UUID may contain only letters, numbers, and hyphens.")
+    return value
+
+
+def validate_mount_point(value):
+    path = Path(value)
+    if not path.is_absolute() or ".." in path.parts or value in ("/", "//"):
+        raise ValueError("Use an absolute mount path other than /, without '..'.")
+    if "\n" in value or "\r" in value or "${" in value:
+        raise ValueError("The mount path contains unsupported characters.")
+    return value.rstrip("/")
+
+
+def validate_windows_handle(value):
+    if value and not re.fullmatch(r"[A-Za-z0-9]+", value):
+        raise ValueError("The EFI device handle may contain only letters and numbers.")
+    return value or None
+
+
+def validate_remote(value):
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+:[^\r\n]*", value):
+        raise ValueError("Enter an rclone remote in the form 'remote:' or 'remote:path'.")
+    return value
+
+
+def validate_home_path(value):
+    path = Path(value)
+    if (
+        not value
+        or path.is_absolute()
+        or any(part in ("", ".", "..") for part in value.split("/"))
+        or "\n" in value
+        or "\r" in value
+        or "${" in value
+    ):
+        raise ValueError("Use a relative path under your home directory, without '.' or '..'.")
+    return value
+
+
+def read_ssh_public_keys(path):
+    key_path = Path(path).expanduser()
+    try:
+        lines = key_path.read_text(encoding="utf-8").splitlines()
+    except OSError as error:
+        raise ValueError(f"Cannot read public key file: {error}") from error
+
+    keys = []
+    for line in lines:
+        fields = line.split()
+        if not fields:
+            continue
+        if len(fields) < 2:
+            raise ValueError("Invalid SSH public key line.")
+        key_type, key_data = fields[:2]
+        if not (
+            key_type.startswith("ssh-")
+            or key_type.startswith("ecdsa-sha2-")
+            or key_type.startswith("sk-")
+        ):
+            raise ValueError("The file must contain OpenSSH public keys, not private keys.")
+        try:
+            base64.b64decode(key_data, validate=True)
+        except (binascii.Error, ValueError) as error:
+            raise ValueError("Invalid SSH public key encoding.") from error
+        keys.append(f"{key_type} {key_data}")
+
+    if not keys:
+        raise ValueError("No SSH public keys were found in that file.")
+    return keys
+
+
+def prompt_validated(prompt, validator, default=None):
+    while True:
+        suffix = f" [{default}]" if default is not None else ""
+        value = input(f"{prompt}{suffix}: ").strip()
+        if not value and default is not None:
+            value = default
+        try:
+            return validator(value)
+        except ValueError as error:
+            print(error)
+
+
+def prompt_yes_no(prompt, default=False):
+    hint = "Y/n" if default else "y/N"
+    while True:
+        answer = input(f"{prompt} ({hint}): ").strip().lower()
+        if not answer:
+            return default
+        if answer in ("y", "yes"):
+            return True
+        if answer in ("n", "no"):
+            return False
+        print("Please answer y or n.")
+
+
+def collect_settings():
+    print("Machine-specific NixOS settings (no partitions will be formatted or changed).")
+    hostname = prompt_validated("Hostname", validate_hostname, "nixos")
+    username = prompt_validated("Username", validate_username, "roe")
+
+    ssh_key_path = input(
+        "Path to an SSH public key for remote login (blank to skip): "
+    ).strip()
+    ssh_authorized_keys = read_ssh_public_keys(ssh_key_path) if ssh_key_path else []
+
+    windows = None
+    windows_uuid = input("Windows filesystem UUID (blank to skip): ").strip()
+    if windows_uuid:
+        windows = {
+            "uuid": validate_uuid(windows_uuid),
+            "mountPoint": prompt_validated(
+                "Windows mount path", validate_mount_point, "/mnt/windows"
+            ),
+        }
+        efi_handle = input(
+            "Windows EFI device handle (blank to use the systemd-boot default): "
+        ).strip()
+        windows_efi_handle = validate_windows_handle(efi_handle)
+    else:
+        windows_efi_handle = None
+
+    rclone_mounts = []
+    count_text = input("Number of rclone mounts to configure [0]: ").strip() or "0"
+    if not count_text.isdigit():
+        raise ValueError("Enter a non-negative number of rclone mounts.")
+    count = int(count_text)
+    if count > 32:
+        raise ValueError("Configure at most 32 rclone mounts.")
+    for index in range(count):
+        print(f"Rclone mount {index + 1}")
+        remote = prompt_validated("Remote (for example drive:)", validate_remote)
+        path = prompt_validated(
+            "Mount directory relative to the home directory", validate_home_path
+        )
+        rclone_mounts.append({"remote": remote, "path": path})
+
+    return {
+        "hostname": hostname,
+        "username": username,
+        "windows": windows,
+        "windowsEfiDeviceHandle": windows_efi_handle,
+        "rcloneMounts": rclone_mounts,
+        "sshAuthorizedKeys": ssh_authorized_keys,
+    }
+
+
+def render_settings(settings):
+    lines = [
+        "{",
+        f"  hostname = {nix_string(settings['hostname'])};",
+        f"  username = {nix_string(settings['username'])};",
+        "",
+    ]
+    windows = settings["windows"]
+    if windows is None:
+        lines.append("  windows = null;")
+    else:
+        lines.extend(
+            [
+                "  windows = {",
+                f"    uuid = {nix_string(windows['uuid'])};",
+                f"    mountPoint = {nix_string(windows['mountPoint'])};",
+                "  };",
+            ]
+        )
+
+    handle = settings["windowsEfiDeviceHandle"]
+    lines.append(
+        "  windowsEfiDeviceHandle = "
+        + ("null" if handle is None else nix_string(handle))
+        + ";"
+    )
+    lines.append("  rcloneMounts = [")
+    for mount in settings["rcloneMounts"]:
+        lines.append(
+            "    { "
+            f"remote = {nix_string(mount['remote'])}; "
+            f"path = {nix_string(mount['path'])}; "
+            "}"
+        )
+    lines.extend(["  ];", "}", ""])
+    lines.insert(
+        -2,
+        "  sshAuthorizedKeys = [ "
+        + " ".join(nix_string(key) for key in settings["sshAuthorizedKeys"])
+        + " ];",
+    )
+    return "\n".join(lines)
+
+
+def generate_hardware_config(target_root):
+    target_root = Path(target_root).expanduser().resolve()
+    if target_root == Path("/"):
+        raise ValueError("Refusing to regenerate hardware configuration from the running root.")
+    if not (target_root / "etc/os-release").is_file():
+        raise ValueError(f"{target_root} does not look like a mounted NixOS root.")
+
+    command = ["nixos-generate-config", "--root", str(target_root)]
+    if os.geteuid() != 0:
+        if not shutil.which("sudo"):
+            raise RuntimeError("Run as root or install sudo to generate hardware configuration.")
+        command.insert(0, "sudo")
+
+    with tempfile.TemporaryDirectory(prefix="nixos-hardware-") as temporary:
+        subprocess.run(command + ["--dir", temporary], check=True)
+        generated = Path(temporary) / "hardware-configuration.nix"
+        if not generated.is_file():
+            raise RuntimeError("nixos-generate-config did not create hardware-configuration.nix.")
+
+        if HARDWARE_FILE.exists():
+            timestamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+            backup = HARDWARE_FILE.with_name(f"hardware-configuration.nix.backup-{timestamp}")
+            shutil.copy2(HARDWARE_FILE, backup)
+            print(f"Previous hardware configuration backed up to {backup.name}.")
+        shutil.copy2(generated, HARDWARE_FILE)
+        print(f"Generated hardware configuration saved to {HARDWARE_FILE.name}.")
+
+
+def save_settings(settings):
+    if SETTINGS_FILE.exists():
+        timestamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+        backup = SETTINGS_FILE.with_name(f"machine-settings.nix.backup-{timestamp}")
+        shutil.copy2(SETTINGS_FILE, backup)
+        print(f"Previous machine settings backed up to {backup.name}.")
+
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            "w",
+            encoding="utf-8",
+            dir=ROOT,
+            prefix=".machine-settings-",
+            suffix=".tmp",
+            delete=False,
+        ) as output:
+            temporary = Path(output.name)
+            output.write(render_settings(settings))
+        os.replace(temporary, SETTINGS_FILE)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+
+
+def main():
+    settings = collect_settings()
+    if SETTINGS_FILE.exists() and not prompt_yes_no(
+        f"Overwrite {SETTINGS_FILE.name}", default=False
+    ):
+        print("Setup cancelled; no settings were written.")
+        return 1
+
+    save_settings(settings)
+    print(f"Saved machine settings to {SETTINGS_FILE.name}.")
+
+    if prompt_yes_no(
+        "Generate hardware configuration from an already-mounted NixOS root", default=False
+    ):
+        target_root = input("Target root mount path [/mnt]: ").strip() or "/mnt"
+        generate_hardware_config(target_root)
+
+    print("After installing NixOS, run `make rclone-setup` to configure cloud credentials.")
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except (OSError, RuntimeError, subprocess.CalledProcessError, ValueError) as error:
+        raise SystemExit(f"setup: {error}")
