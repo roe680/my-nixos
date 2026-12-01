@@ -7,7 +7,7 @@
 - Optional Windows filesystem UUID, mount path, and EFI device handle
 - Optional rclone remotes and directories under the home directory
 - Optional SSH public key for passwordless remote login
-- Optionally, a generated `hardware-configuration.nix` from an already-mounted NixOS root
+- Optionally, a generated `hardware-configuration.nix` from an already-mounted installation target
 
 It does **not** partition or format disks, create Btrfs subvolumes, or copy data. Back up `/etc/nixos` and personal data before changing storage. Prepare and mount the target filesystem first; for Btrfs, mount the intended root and any separate subvolumes at their final paths under `/mnt`. For ext4-to-Btrfs migration, use a separate target filesystem and copy the data before running setup.
 
@@ -17,7 +17,7 @@ From the configuration repository on the installer, run:
 make setup
 ```
 
-If asked to generate hardware configuration, enter the mounted target root (usually `/mnt`). The target must contain `/etc/os-release`. The generated file is syntax-checked with `nix-instantiate --parse` before replacing the repository's `hardware-configuration.nix`; malformed output is rejected and the previous file is retained as a timestamped backup. The generator detects the filesystems as they are mounted, so complete the storage layout before accepting this step.
+If asked to generate hardware configuration, enter the mounted target root (usually `/mnt`). It must be an exact mount point; a fresh installation does not need to contain `/etc/os-release`. The generated file is syntax-checked with `nix-instantiate --parse` before replacing the repository's `hardware-configuration.nix`; malformed output is rejected and the previous file is retained as a timestamped backup. The generator detects the filesystems as they are mounted, so complete the storage layout before accepting this step.
 
 During setup, the ASUS profile is suggested when the installer detects an ASUS system, but you can select the generic profile instead. Keep manual, model-specific settings in `hardware.nix`, not `hardware-configuration.nix`. The `asus` profile enables the existing ASUS kernel parameters, modules, NPU/graphics settings, `asusd`, and touchpad rules. The `generic` profile omits those ASUS-specific settings while retaining shared development udev rules and MPLAB X. The Intel NPU module import is in `hardware.nix`, so regenerating the generated file will not remove it.
 

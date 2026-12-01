@@ -111,16 +111,18 @@ class SetupTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             temp_root = Path(temporary)
             target_root = temp_root / "target"
-            (target_root / "etc").mkdir(parents=True)
-            (target_root / "etc/os-release").write_text("NAME=NixOS\n", encoding="utf-8")
+            target_root.mkdir()
             hardware_file = temp_root / "repo/hardware-configuration.nix"
             hardware_file.parent.mkdir()
             hardware_file.write_text("old hardware config", encoding="utf-8")
+            mountpoint_commands = []
             generator_commands = []
             parser_commands = []
 
-            def run(command, check):
-                if command[0] == "nixos-generate-config":
+            def run(command, check, **kwargs):
+                if command[0] == "/usr/bin/findmnt":
+                    mountpoint_commands.append(command)
+                elif command[0] == "nixos-generate-config":
                     generator_commands.append(command)
                     output_dir = Path(command[command.index("--dir") + 1])
                     (output_dir / "hardware-configuration.nix").write_text(
@@ -133,10 +135,23 @@ class SetupTests(unittest.TestCase):
             with patch("setup.HARDWARE_FILE", hardware_file), patch(
                 "setup.os.geteuid", return_value=0
             ), patch(
-                "setup.shutil.which", return_value="/nix/bin/nix-instantiate"
+                "setup.shutil.which",
+                side_effect=lambda name: {
+                    "findmnt": "/usr/bin/findmnt",
+                    "nix-instantiate": "/nix/bin/nix-instantiate",
+                }.get(name),
             ), patch("setup.subprocess.run", side_effect=run):
                 generate_hardware_config(target_root)
 
+            self.assertEqual(
+                mountpoint_commands[0],
+                [
+                    "/usr/bin/findmnt",
+                    "--noheadings",
+                    "--mountpoint",
+                    str(target_root.resolve()),
+                ],
+            )
             self.assertEqual(generator_commands[0][:3], [
                 "nixos-generate-config",
                 "--root",
@@ -152,13 +167,14 @@ class SetupTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             temp_root = Path(temporary)
             target_root = temp_root / "target"
-            (target_root / "etc").mkdir(parents=True)
-            (target_root / "etc/os-release").write_text("NAME=NixOS\n", encoding="utf-8")
+            target_root.mkdir()
             hardware_file = temp_root / "repo/hardware-configuration.nix"
             hardware_file.parent.mkdir()
             hardware_file.write_text("old hardware config", encoding="utf-8")
 
-            def run(command, check):
+            def run(command, check, **kwargs):
+                if command[0] == "/usr/bin/findmnt":
+                    return
                 if command[0] == "nixos-generate-config":
                     output_dir = Path(command[command.index("--dir") + 1])
                     (output_dir / "hardware-configuration.nix").write_text(
@@ -170,7 +186,11 @@ class SetupTests(unittest.TestCase):
             with patch("setup.HARDWARE_FILE", hardware_file), patch(
                 "setup.os.geteuid", return_value=0
             ), patch(
-                "setup.shutil.which", return_value="/nix/bin/nix-instantiate"
+                "setup.shutil.which",
+                side_effect=lambda name: {
+                    "findmnt": "/usr/bin/findmnt",
+                    "nix-instantiate": "/nix/bin/nix-instantiate",
+                }.get(name),
             ), patch("setup.subprocess.run", side_effect=run):
                 with self.assertRaises(CalledProcessError):
                     generate_hardware_config(target_root)
@@ -180,6 +200,23 @@ class SetupTests(unittest.TestCase):
                 list(hardware_file.parent.glob("hardware-configuration.nix.backup-*")),
                 [],
             )
+
+    def test_hardware_generation_rejects_unmounted_target(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            target_root = Path(temporary)
+
+            with patch("setup.os.geteuid", return_value=0), patch(
+                "setup.shutil.which",
+                side_effect=lambda name: {
+                    "findmnt": "/usr/bin/findmnt",
+                    "nix-instantiate": "/nix/bin/nix-instantiate",
+                }.get(name),
+            ), patch(
+                "setup.subprocess.run",
+                side_effect=CalledProcessError(1, ["/usr/bin/findmnt"]),
+            ):
+                with self.assertRaisesRegex(ValueError, "mount point"):
+                    generate_hardware_config(target_root)
 
     def test_hardware_generation_refuses_running_system_root(self):
         with self.assertRaises(ValueError):

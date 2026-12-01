@@ -256,8 +256,23 @@ def generate_hardware_config(target_root):
     target_root = Path(target_root).expanduser().resolve()
     if target_root == Path("/"):
         raise ValueError("Refusing to regenerate hardware configuration from the running root.")
-    if not (target_root / "etc/os-release").is_file():
-        raise ValueError(f"{target_root} does not look like a mounted NixOS root.")
+    if not target_root.is_dir():
+        raise ValueError(f"{target_root} is not a directory.")
+
+    findmnt = shutil.which("findmnt")
+    if not findmnt:
+        raise RuntimeError("findmnt is required to verify the mounted target root.")
+    try:
+        subprocess.run(
+            [findmnt, "--noheadings", "--mountpoint", str(target_root)],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+    except subprocess.CalledProcessError as error:
+        raise ValueError(
+            f"{target_root} is not a mount point; mount the target root first."
+        ) from error
 
     command = ["nixos-generate-config", "--root", str(target_root)]
     if os.geteuid() != 0:
@@ -322,7 +337,8 @@ def main():
     print(f"Saved machine settings to {SETTINGS_FILE.name}.")
 
     if prompt_yes_no(
-        "Generate hardware configuration from an already-mounted NixOS root", default=False
+        "Generate hardware configuration from the mounted installation target",
+        default=False,
     ):
         target_root = input("Target root mount path [/mnt]: ").strip() or "/mnt"
         generate_hardware_config(target_root)
