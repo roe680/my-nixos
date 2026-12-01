@@ -18,6 +18,8 @@ make setup
 
 If asked to generate hardware configuration, enter the mounted target root (usually `/mnt`). The target must contain `/etc/os-release`. The generated file replaces the repository's `hardware-configuration.nix`; the previous file is retained as a timestamped backup. The generator detects the filesystems as they are mounted, so complete the storage layout before accepting this step.
 
+Keep manual, model-specific settings in `hardware.nix`, not `hardware-configuration.nix`. ASUS kernel parameters, modules and services already live in `hardware.nix`; the Intel NPU module import is there too, so regenerating the generated file will not remove them.
+
 After confirming the generated configuration, install using the hostname selected during setup:
 
 ```sh

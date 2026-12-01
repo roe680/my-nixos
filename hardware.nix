@@ -1,4 +1,9 @@
-{ pkgs, username, ... }:
+{
+  modulesPath,
+  pkgs,
+  username,
+  ...
+}:
 
 let
   toggleTouchpad = pkgs.writeShellScript "toggle-touchpad" ''
@@ -10,6 +15,8 @@ let
   '';
 in
 {
+  imports = [ (modulesPath + "/hardware/cpu/intel-npu.nix") ];
+
   boot = {
     supportedFilesystems = [ "ntfs" ];
     initrd.kernelModules = [
