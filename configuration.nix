@@ -25,6 +25,7 @@
     ./bluetooth.nix
     ./docker.nix
     ./secrets.nix
+    ./virtualisation.nix
   ];
   fileSystems =
     let
