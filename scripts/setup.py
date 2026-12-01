@@ -177,12 +177,12 @@ def collect_settings():
                 "Windows mount path", validate_mount_point, "/mnt/windows"
             ),
         }
-        efi_handle = input(
-            "Windows EFI device handle (blank to use the systemd-boot default): "
-        ).strip()
-        windows_efi_handle = validate_windows_handle(efi_handle)
-    else:
-        windows_efi_handle = None
+
+    efi_handle = input(
+        "Windows EFI device handle for a separate ESP "
+        "(blank if same ESP or no Windows): "
+    ).strip()
+    windows_efi_handle = validate_windows_handle(efi_handle)
 
     rclone_mounts = []
     count_text = input("Number of rclone mounts to configure [0]: ").strip() or "0"

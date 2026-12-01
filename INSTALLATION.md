@@ -4,9 +4,8 @@
 
 ## 0. 実機テストの安全性
 
-- 現在のPCは `ephemeralRoot = false`、`/` はBtrfsの `@` です。この設定のまま通常の `nixos-rebuild test` / `switch` を行っても、今回追加したルートリセット処理は動きません。
-- `ephemeralRoot = true` は別のBtrfs構成（`@root` など）を要求し、条件が揃わない構成は評価時に拒否します。**現在のインストールで有効化して再起動しないでください。**
-- ルートリセットはNix評価とinitrdのビルドまで確認済みですが、実ディスクからの起動・リセットはまだ実機テストしていません。初回の実験はVMまたは消去してよい別ディスクで行い、通常使用中のOSや唯一のWindows環境では試さないでください。
+- リポジトリの既定値は `ephemeralRoot = false` で、通常ルートは永続します。起動時リセットを有効にする構成は別途Btrfsサブボリュームを必要とし、条件が揃わない構成は評価時に拒否されます。既存インストールで有効化しないでください。
+- 起動時リセットはNix評価とinitrdのビルドまで確認済みですが、実ディスクからの起動・リセットはまだ実機テストしていません。初回の実験はVMまたは消去してよい別ディスクで行い、通常使用中のOSや唯一のWindows環境では試さないでください。手順は [BTRFS-EPHEMERAL.md](./BTRFS-EPHEMERAL.md) を参照してください。
 - 既存インストールで設定全体を確認するなら、リポジトリで次を実行します（`HOST` は `make setup` で選んだhostname）。ディスク操作はしませんが、`test` は実行中のシステム設定を一時的に切り替えます。
 
   ```sh
@@ -47,16 +46,30 @@ BIOS画面の名前や項目は機種・ファームウェア版で異なりま�
 
 ### Intel VMDについて
 
-思い出されている「IntelのVHSのような名前」は、ストレージ関連の **Intel VMD（Volume Management Device）** の可能性が高いです。ただし、UX3405CAの公開マニュアルから、全ファームウェア版で同一のVMDメニューがあることや正確なメニュー位置までは確認できません。BIOSに `VMD` / `Intel RST` / `RAID` の項目があれば、現在の値を記録してください。
+**Intel VMD（Volume Management Device）** はストレージ関連の機能です。ただし、UX3405CAの公開マニュアルから、全ファームウェア版で同一のVMDメニューがあることや正確なメニュー位置までは確認できません。BIOSに `VMD` / `Intel RST` / `RAID` の項目があれば、現在の値を記録してください。
 
 - インストーラーからNVMe SSDが見えているなら、VMDを変更する必要はありません。LinuxカーネルにはVMDドライバーがあります。VMDは「Linuxでは使えない機能」ではありません。
 - SSDが見えない場合は、まずUEFIのストレージ設定とLinux側の検出結果を確認します。VMDを無効化するか、ドライバーを使うかは実機とWindowsの構成を見て決めてください。
 - **既存WindowsがVMD/RST経由で起動している状態で、準備なしにVMD/RSTを切り替えないでください。** Windowsが起動しなくなったりBitLocker回復キーを要求したりする可能性があります。Windowsを残すなら回復キーを確保し、現在の設定でWindowsが起動することを確認してから作業します。
-- このリポジトリの現在の生成済みhardware configには `vmd` が明示されていません。これは今のPCの状態を反映したものです。別PCでは、そのPCで生成したhardware configと実際のNVMe検出を確認してください。
+- 既存の生成済みhardware configに `vmd` が明示されていなくても、別PCで同じとは限りません。そのPCで生成したhardware configと、インストーラーからのNVMe検出を確認してください。
 
 ## 3. 公式インストーラーUSBとハードウェア確認
 
 公式NixOS ISOをUSBへ書き込み、UEFIモードで起動します。インストーラーからネットワーク接続できることを確認してください。このflakeはx86_64向けで、flake取得・大きなパッケージのダウンロードにもネットワークが必要です。
+
+ISOに `make`、`git`、Python、またはパーティション/Btrfsツールがない場合は、必要なものを一時的なシェルで用意できます。
+
+```sh
+sudo nix-shell -p git gnumake python3 parted gptfdisk btrfs-progs dosfstools
+```
+
+このシェル内でセットアップとディスク操作を行います。GUIパーティションツールがあることは前提にせず、`parted` や `gdisk` などを使うか、使い慣れた別の環境で事前にパーティションを作成してください。
+
+flakeコマンドがexperimental featureの無効を報告した場合は、このシェル内で有効にします。
+
+```sh
+export NIX_CONFIG="experimental-features = nix-command flakes"
+```
 
 インストーラーのrootシェルで、まず対象を**読み取り専用で確認**します。
 
@@ -77,11 +90,11 @@ lspci -nnk | grep -iA4 -E 'VMD|Non-Volatile|NVMe'
 - 対象PCの起動メニューから **EDK2 UEFI Shell** を起動し、`map -c` で表示されるハンドルからWindows ESPを探します。候補のハンドルに移動して `ls EFI\Microsoft\Boot` を確認し、`bootmgfw.efi` があることを確かめます。必要ならそのファイルを直接起動し、Windowsまで到達するかテストします。
 - ハンドル名の例は `HD0c3` などで、ファームウェアのマッピングに依存します。`HD0b` は現在のPCで確認済みの値ですが、別PCでは必ずそのPC上で確認してください。`lsblk` のディスク番号やパーティション番号から機械的に作る値ではありません。
 
-Windows Boot Managerが別ESPにある場合は、`make setup` のWindows情報入力で、そのPCで確認したEFIハンドルを指定します。Windows NTFS領域をマウントしないためUUIDを空欄にすると、現行setupスクリプトではハンドル入力も省略されます。Windowsの起動項目だけ必要でNTFSをマウントしない構成では、セットアップ後に `machine-settings.nix` を確認してください。
+Windows Boot Managerが別ESPにある場合は、`make setup` でWindows NTFS領域のマウント設定とは独立して、そのPCで確認したEFIハンドルを指定します。同じESPまたはWindowsを使わない場合は空欄にします。
 
 ## 4. パーティション計画
 
-このリポジトリや `make setup` はパーティションを作りません。GUIパーティションツール、または理解しているパーティション管理ツールで手動作成します。
+このリポジトリや `make setup` はパーティションを作りません。`parted`、`gdisk` など理解しているパーティション管理ツールで手動作成します。
 
 ### 新品の空ディスクを使う場合
 
@@ -129,59 +142,13 @@ mount "$ESP_PART" /mnt/boot
 
 既存のWindows ESPを使う場合は、そこに `mkfs.fat` を実行してはいけません。
 
-### B. opt-inの起動時ルートリセット（実験・新規インストール専用）
+### B. 起動時ルートリセット
 
-`make setup` で `ephemeralRoot = true` を選ぶ場合だけ使います。すべて同じBtrfs領域上に次のサブボリュームが必要です。
-
-| サブボリューム | マウント先 | 役割 |
-|---|---|---|
-| `@root` | `/` | 毎回リセットされるシステムルート |
-| `@root-blank` | 直接マウントしない | ルート再生成の読み取り専用ベース |
-| `@home` | `/home` | ユーザーデータ |
-| `@nix` | `/nix` | Nix store。ブートに必須 |
-| `@log` | `/var/log` | ログ |
-| `@persist` | `/persist` | `/var/lib`、設定、パスワード等 |
-| `@snapshots` | `/.snapshots` | スナップショット置き場。自動スナップショット機能は別途必要 |
-
-`@root-blank` は空に近い状態で、マウント先として必要なディレクトリだけを持たせます。起動のたびに既存の `@root` は削除・置換されます。次の手順は既存データを移行する手順ではありません。
-
-```sh
-BTRFS_PART=/dev/disk/by-partuuid/REPLACE_WITH_BTRFS_PARTUUID
-ESP_PART=/dev/disk/by-partuuid/REPLACE_WITH_ESP_PARTUUID
-mkfs.btrfs -L NIXOS "$BTRFS_PART"
-mkfs.fat -F 32 -n NIXBOOT "$ESP_PART"
-
-mkdir -p /mnt/top /mnt/target
-mount -o subvolid=5 "$BTRFS_PART" /mnt/top
-for subvol in @root @root-blank @home @nix @log @persist @snapshots; do
-  btrfs subvolume create "/mnt/top/$subvol"
-done
-
-mkdir -p /mnt/top/@root-blank/boot /mnt/top/@root-blank/home \
-  /mnt/top/@root-blank/nix /mnt/top/@root-blank/persist \
-  /mnt/top/@root-blank/.snapshots /mnt/top/@root-blank/var/log \
-  /mnt/top/@root-blank/var/lib /mnt/top/@root-blank/etc/nixos \
-  /mnt/top/@root-blank/etc/ssh \
-  /mnt/top/@root-blank/etc/NetworkManager/system-connections
-btrfs property set -ts /mnt/top/@root-blank ro true
-
-mount -o subvol=@root,compress=zstd,noatime "$BTRFS_PART" /mnt/target
-mkdir -p /mnt/target/boot /mnt/target/home /mnt/target/nix \
-  /mnt/target/persist /mnt/target/.snapshots /mnt/target/var/log
-mount -o subvol=@home,compress=zstd,noatime "$BTRFS_PART" /mnt/target/home
-mount -o subvol=@nix,compress=zstd,noatime "$BTRFS_PART" /mnt/target/nix
-mount -o subvol=@log,compress=zstd,noatime "$BTRFS_PART" /mnt/target/var/log
-mount -o subvol=@persist,compress=zstd,noatime "$BTRFS_PART" /mnt/target/persist
-mount -o subvol=@snapshots,compress=zstd,noatime "$BTRFS_PART" /mnt/target/.snapshots
-mount "$ESP_PART" /mnt/target/boot
-mkdir -p /mnt/target/persist/etc/nixos
-```
-
-`@root-blank` が消えていたり、マウント指定が違う場合は設定の評価または起動を止めます。起動後にルート上へ置いた未永続化データは消えます。`/home` と `/var/lib` などの指定済み領域だけが残る設計です。
+`ephemeralRoot = true` の詳細な専用手順、必要なBtrfsサブボリューム、永続化パス、インストール後の確認方法は [BTRFS-EPHEMERAL.md](./BTRFS-EPHEMERAL.md) を参照してください。実機での起動・リセットは未検証です。
 
 ## 6. リポジトリを置き、`make setup` を実行する
 
-通常ルートではリポジトリを `/mnt/etc/nixos` に置きます。ephemeral rootでは、初回起動後も設定を残せるよう、必ず永続領域に置きます。
+通常ルートではリポジトリを `/mnt/etc/nixos` に置きます。ephemeral rootでは、初回起動後も設定を残せるよう、必ず永続領域に置きます。詳細は [BTRFS-EPHEMERAL.md](./BTRFS-EPHEMERAL.md) を参照してください。
 
 ```sh
 # 通常ルートの場合
@@ -205,7 +172,7 @@ make setup
 3. ルートリセットを使うか（初回は通常 `n`。使う場合は先に上記Btrfs構成を完成させる）
 4. SSH公開鍵（任意）
 5. Windows NTFS UUID、マウント先（任意）
-6. 別ESPのWindowsを起動する場合、そのPCで確認したUEFI Shell handle
+6. 別ESPのWindowsを起動する場合、そのPCで確認したUEFI Shell handle（NTFS UUIDとは独立）
 7. rclone remote名とホーム内マウント先（任意。認証はインストール後）
 8. hardware configを生成するか。`y` の場合、通常は `/mnt`、ephemeral rootなら `/mnt/target` を指定
 
@@ -219,7 +186,7 @@ setupは、指定したrootが正確なマウントポイントか確認し、`n
 
 ### hardware configを単独で出力したい場合
 
-`nixos-generate-config --show-hardware-config` はファイルを作らず標準出力に表示します。`--dir` は通常の設定ファイル出力先を変えるオプションです。`--no-filesystems` はBtrfsだけでなく**すべての**ファイルシステム・swap設定を省略します。どの方法でも、デバイス検出自体に権限が必要な場合があります。現行PCではroot権限なしだとBtrfsのサブボリューム検出で失敗しました。インストーラー上のrootシェルで実行するか、setupスクリプトに生成させてください。
+`nixos-generate-config --show-hardware-config` はファイルを作らず標準出力に表示します。`--dir` は通常の設定ファイル出力先を変えるオプションです。`--no-filesystems` はBtrfsだけでなく**すべての**ファイルシステム・swap設定を省略します。デバイス検出に権限が必要な場合、`--dir` を指定しても回避できません。権限エラーが出たらインストーラー上のrootシェルで実行するか、setupスクリプトをroot権限で実行してください。
 
 ## 7. 評価してインストールする
 
@@ -228,23 +195,14 @@ setupは、指定したrootが正確なマウントポイントか確認し、`n
 ```sh
 HOST=nixos
 USERNAME=roe
-nix build --no-link "/mnt/etc/nixos#nixosConfigurations.${HOST}.config.system.build.toplevel"
+nix build --dry-run "/mnt/etc/nixos#nixosConfigurations.${HOST}.config.system.build.toplevel"
 nixos-install --root /mnt --flake "/mnt/etc/nixos#${HOST}" --no-root-passwd
 nixos-enter --root /mnt -c "passwd ${USERNAME}"
 ```
 
-ephemeral rootの場合:
+事前にシステム全体をビルドすると、インストーラー側のstore容量を使い、インストール時のダウンロードと重複する可能性があります。`nix build --dry-run` は評価と取得対象の確認に留め、実際のビルドは `nixos-install` に任せます。ephemeral rootのコマンドは [BTRFS-EPHEMERAL.md](./BTRFS-EPHEMERAL.md) を参照してください。
 
-```sh
-HOST=nixos
-USERNAME=roe
-nix build --no-link "/mnt/target/persist/etc/nixos#nixosConfigurations.${HOST}.config.system.build.toplevel"
-nixos-install --root /mnt/target --flake "/mnt/target/persist/etc/nixos#${HOST}" --no-root-passwd
-nixos-enter --root /mnt/target -c "passwd ${USERNAME}"
-nixos-enter --root /mnt/target -c 'if [ ! -e /persist/etc/shadow ]; then install -D -m 0600 /etc/shadow /persist/etc/shadow; fi'
-```
-
-ephemeral rootの最後のコマンドは重要です。作成したユーザーのパスワードハッシュを `@persist` に保存し、初回起動で `/etc/shadow` がルートリセットに消されないようにします。すでに永続化ファイルが存在する場合は上書きしません。この構成では `/etc/shadow` と `/etc/machine-id`、`/etc/nixos`、SSH鍵、NetworkManager接続、`/var/lib` を永続化します。`@persist` に置いた実データはリポジトリへコミットしないでください。
+Git flakeは未追跡ファイルを入力に含めません。このリポジトリのsetupは既存の追跡済み設定ファイルを更新します。新しいNixモジュールを追加した場合は、そのファイルだけを意図的に `git add <path>` してから評価してください。バックアップや秘密ファイルを含めて `git add .` / `git add -N .` しないでください。
 
 `HOST` と `USERNAME` は `make setup` で選んだ値に変更し、実行前にコマンドを読み直してください。インストール完了後:
 
@@ -254,7 +212,7 @@ umount -R /mnt
 reboot
 ```
 
-ephemeral rootで `/mnt/target` を使った場合も、アンマウント対象は `/mnt` 全体です。
+`/mnt/target` を使うephemeral rootの場合のインストール・アンマウント手順は [BTRFS-EPHEMERAL.md](./BTRFS-EPHEMERAL.md) を参照してください。
 
 ## 8. 初回起動後の確認
 
@@ -271,9 +229,15 @@ systemctl --failed
 
 Windowsを残した場合はWindowsエントリーも起動確認します。別ESPの場合、設定したUEFI Shell handleがそのPCで正しいこと、`bootmgfw.efi` が存在することを再確認します。
 
-ephemeral rootでは、まず `findmnt -T /`, `/home`, `/nix`, `/persist`, `/var/log`, `/.snapshots` が意図したBtrfs subvolumeを指していることを確認します。その後、未永続化のテストファイルを作って再起動し、消えるものと残るものを確認します。たとえば `sudo touch /root-reset-test` で作ったファイルは消え、ホーム内のファイルは残る想定です。**このテストはセットアップ直後の専用環境だけで行ってください。**
+インストーラー中にroot所有でcloneした場合、初回起動後にリポジトリをユーザーから編集できるよう所有者を変更します。
 
-`@snapshots` は保存先を用意するだけで、snapper等の定期スナップショットや自動ロールバックは設定していません。root reset自体もバックアップの代わりにはなりません。
+```sh
+sudo chown -R "$(id -un):$(id -gn)" /etc/nixos
+```
+
+ephemeral rootのマウント確認とリセット試験は [BTRFS-EPHEMERAL.md](./BTRFS-EPHEMERAL.md) の手順に従ってください。
+
+この構成で `@snapshots` は保存先を用意するだけで、snapper等の定期スナップショットや自動ロールバックは設定していません。root reset自体もバックアップの代わりにはなりません。
 
 ## 9. インストール後に手動で行うこと
 

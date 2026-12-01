@@ -5,6 +5,7 @@ from subprocess import CalledProcessError
 from unittest.mock import patch
 
 from setup import (
+    collect_settings,
     generate_hardware_config,
     hardware_profile_for_vendor,
     nix_string,
@@ -19,6 +20,18 @@ from dmmgameplayer_uri import find_running_player, valid_uri
 
 
 class SetupTests(unittest.TestCase):
+    def test_windows_efi_handle_is_independent_of_ntfs_mount(self):
+        with (
+            patch("setup.prompt_validated", side_effect=["new-host", "roe", "generic"]),
+            patch("setup.detect_hardware_profile", return_value="generic"),
+            patch("setup.prompt_yes_no", return_value=False),
+            patch("builtins.input", side_effect=["", "", "HD0b", "0"]),
+        ):
+            settings = collect_settings()
+
+        self.assertIsNone(settings["windows"])
+        self.assertEqual(settings["windowsEfiDeviceHandle"], "HD0b")
+
     def test_nix_string_escapes_quotes_and_backslashes(self):
         self.assertEqual(nix_string('C:\\data\\"disk'), '"C:\\\\data\\\\\\"disk"')
 
