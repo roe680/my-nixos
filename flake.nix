@@ -70,6 +70,23 @@
       overlays = with inputs; [
         microchip.overlays.default
         (_: prev: {
+          mplab-x = prev.symlinkJoin {
+            name = "mplab-x";
+            paths = [ prev.mplab-x ];
+            postBuild = ''
+              rm "$out/bin/mplab_ide"
+              ln -s ${
+                prev.writeShellApplication {
+                  name = "mplab_ide";
+                  runtimeInputs = [
+                    prev.coreutils
+                    prev.gnugrep
+                  ];
+                  text = ''exec ${prev.mplab-x}/bin/mplab_ide "$@"'';
+                }
+              }/bin/mplab_ide "$out/bin/mplab_ide"
+            '';
+          };
           zjstatus = zjstatus.packages.${prev.stdenv.hostPlatform.system}.default;
         })
       ];
