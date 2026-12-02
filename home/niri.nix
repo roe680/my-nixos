@@ -72,8 +72,7 @@
         # --- 基本 & アプリ起動 ---
         "Mod+Shift+Slash".action.show-hotkey-overlay = { };
         "Mod+T".action.spawn = [
-          "ghostty"
-          "+new-window"
+          "footclient"
         ];
         "Super+Alt+L".action.spawn = [ "swaylock" ];
         "Mod+D".action.spawn = [

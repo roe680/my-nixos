@@ -12,6 +12,16 @@
   ];
   services.easyeffects.enable = true;
 
+  xdg.dataFile."applications/mplab-x.desktop".text = ''
+    [Desktop Entry]
+    Type=Application
+    Name=MPLAB X IDE
+    GenericName=Microchip IDE
+    Exec=${pkgs.mplab-x}/bin/mplab_ide
+    Terminal=false
+    Categories=Development;IDE;
+  '';
+
   xdg.mimeApps = {
     defaultApplications = {
       "image/png" = "org.gnome.Loupe.desktop";

@@ -12,7 +12,7 @@ let
   noctaliaLauncher = noctaliaMsg "panel-toggle launcher";
   noctaliaControlCenter = noctaliaMsg "panel-toggle control-center";
   noctaliaSettings = noctaliaMsg "settings-toggle";
-  ghostty = "${config.programs.ghostty.package}/bin/ghostty";
+  footclient = "${config.programs.foot.package}/bin/footclient";
   swaylock = "${pkgs.swaylock}/bin/swaylock";
   workspaceNumbers = map toString (lib.range 1 9);
   rcloneMounts =
@@ -146,7 +146,7 @@ let
     ];
   };
   hyprlandBinds = [
-    (hyprlandExecBind "SUPER + T" "${ghostty} +new-window")
+    (hyprlandExecBind "SUPER + T" footclient)
     (hyprlandExecBind "SUPER + D" noctaliaLauncher)
     (hyprlandBind "SUPER + Q" "hl.dsp.window.close()")
     (hyprlandBind "SUPER + SHIFT + E" "hl.dsp.exit()")
@@ -265,7 +265,7 @@ in
             "layer_animations=0"
             "trackpad_natural_scrolling=1"
             "bind=SUPER,d,spawn,${noctaliaLauncher}"
-            "bind=SUPER,t,spawn,${ghostty} +new-window"
+            "bind=SUPER,t,spawn,${footclient}"
           ]
           (builtins.readFile "${pkgs.mango}/etc/mango/config.conf")
         + "\n"
@@ -411,7 +411,7 @@ in
       vswitch = wayfireWorkspaceBinds;
       command = {
         binding_1 = "<super> KEY_T";
-        command_1 = "${ghostty} +new-window";
+        command_1 = footclient;
         binding_2 = "<super> KEY_D";
         command_2 = noctaliaLauncher;
         binding_3 = "<super> <alt> KEY_L";

@@ -7,56 +7,37 @@
 }:
 
 {
-programs.ghostty = {
-  enable = true;
+  programs.foot = {
+    enable = true;
+    server.enable = true;
 
-  # systemd ユーザーサービス
-  systemd.enable = true;
+    settings = {
+      main = {
+        term = "foot";
+        shell = "${pkgs.zellij}/bin/zellij";
+        font = "UDEV Gothic 35NFLG:style=Medium:size=10.5";
+        font-size-adjustment = 1;
+      };
 
-  settings = {
-  font-feature = "calt";
-    # 環境変数
-    term = "xterm-ghostty";
+      scrollback.lines = 0;
+      colors-dark.background = "000109";
 
-    # ウィンドウ設定
-    window-decoration = "none";
+      cursor = {
+        style = "beam";
+        blink = "yes";
+      };
 
-    # フォント設定
-    font-family = "UDEV Gothic 35NFLG";
-    font-style = "Medium";
-    font-size = 10.5;
-
-    # カーソル設定
-    cursor-style = "bar";
-    cursor-style-blink = true;
-
-    # スクロールバック
-    scrollback-limit = 0;
-
-    # Zellijを起動
-    command = "zellij";
-
-    # キーバインド
-keybind = "ctrl+semicolon=increase_font_size:1";
-    # カラー
-    background = "000109";
-
-    # シングルインスタンス
-    gtk-single-instance = true;
-
-    # 最後のウィンドウを閉じてもプロセスを終了しない
-    quit-after-last-window-closed = false;
-    confirm-close-surface = false;
+      key-bindings = {
+        font-increase = "Control+semicolon";
+      };
+    };
   };
-};
-  
-  
+
   programs.alacritty = {
     enable = true;
     settings = {
       # 環境変数
-
-      env.TERM = "xterm-ghostty";
+      env.TERM = "xterm-256color";
 
       # ウィンドウ設定
       window = {
@@ -103,7 +84,6 @@ keybind = "ctrl+semicolon=increase_font_size:1";
       };
     };
   };
-
 
   programs.nushell = {
     enable = true;
@@ -152,5 +132,6 @@ keybind = "ctrl+semicolon=increase_font_size:1";
     enableNushellIntegration = true;
     nix-direnv.enable = true;
   };
+
   home.packages = with pkgs; [ nix-direnv ];
 }

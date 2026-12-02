@@ -254,7 +254,7 @@
         position = "center";
         pinnedApps = [ ];
         sortByMostUsed = true;
-        terminalCommand = "${config.programs.ghostty.package}/bin/ghostty -e";
+        terminalCommand = "${config.programs.foot.package}/bin/footclient";
         customLaunchPrefixEnabled = false;
         customLaunchPrefix = "";
         viewMode = "list";
