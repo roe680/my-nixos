@@ -4,7 +4,7 @@ from pathlib import Path
 from subprocess import CalledProcessError
 from unittest.mock import patch
 
-from setup import (
+from nixos_setup import (
     collect_settings,
     generate_hardware_config,
     hardware_profile_for_model,
@@ -22,9 +22,9 @@ from dmmgameplayer_uri import find_running_player, valid_uri
 class SetupTests(unittest.TestCase):
     def test_windows_efi_handle_is_independent_of_ntfs_mount(self):
         with (
-            patch("setup.prompt_validated", side_effect=["new-host", "roe", "generic"]),
-            patch("setup.detect_hardware_profile", return_value="generic"),
-            patch("setup.prompt_yes_no", return_value=False),
+            patch("nixos_setup.prompt_validated", side_effect=["new-host", "roe", "generic"]),
+            patch("nixos_setup.detect_hardware_profile", return_value="generic"),
+            patch("nixos_setup.prompt_yes_no", return_value=False),
             patch("builtins.input", side_effect=["", "", "HD0b", "0"]),
         ):
             settings = collect_settings()
@@ -173,15 +173,15 @@ class SetupTests(unittest.TestCase):
                 else:
                     parser_commands.append(command)
 
-            with patch("setup.HARDWARE_FILE", hardware_file), patch(
-                "setup.os.geteuid", return_value=0
+            with patch("nixos_setup.HARDWARE_FILE", hardware_file), patch(
+                "nixos_setup.os.geteuid", return_value=0
             ), patch(
-                "setup.shutil.which",
+                "nixos_setup.shutil.which",
                 side_effect=lambda name: {
                     "findmnt": "/usr/bin/findmnt",
                     "nix-instantiate": "/nix/bin/nix-instantiate",
                 }.get(name),
-            ), patch("setup.subprocess.run", side_effect=run):
+            ), patch("nixos_setup.subprocess.run", side_effect=run):
                 generate_hardware_config(target_root)
 
             self.assertEqual(
@@ -224,15 +224,15 @@ class SetupTests(unittest.TestCase):
                     return
                 raise CalledProcessError(1, command)
 
-            with patch("setup.HARDWARE_FILE", hardware_file), patch(
-                "setup.os.geteuid", return_value=0
+            with patch("nixos_setup.HARDWARE_FILE", hardware_file), patch(
+                "nixos_setup.os.geteuid", return_value=0
             ), patch(
-                "setup.shutil.which",
+                "nixos_setup.shutil.which",
                 side_effect=lambda name: {
                     "findmnt": "/usr/bin/findmnt",
                     "nix-instantiate": "/nix/bin/nix-instantiate",
                 }.get(name),
-            ), patch("setup.subprocess.run", side_effect=run):
+            ), patch("nixos_setup.subprocess.run", side_effect=run):
                 with self.assertRaises(CalledProcessError):
                     generate_hardware_config(target_root)
 
@@ -246,14 +246,14 @@ class SetupTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             target_root = Path(temporary)
 
-            with patch("setup.os.geteuid", return_value=0), patch(
-                "setup.shutil.which",
+            with patch("nixos_setup.os.geteuid", return_value=0), patch(
+                "nixos_setup.shutil.which",
                 side_effect=lambda name: {
                     "findmnt": "/usr/bin/findmnt",
                     "nix-instantiate": "/nix/bin/nix-instantiate",
                 }.get(name),
             ), patch(
-                "setup.subprocess.run",
+                "nixos_setup.subprocess.run",
                 side_effect=CalledProcessError(1, ["/usr/bin/findmnt"]),
             ):
                 with self.assertRaisesRegex(ValueError, "mount point"):

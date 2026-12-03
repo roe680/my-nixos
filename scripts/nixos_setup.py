@@ -9,10 +9,11 @@ import tempfile
 from datetime import datetime
 from pathlib import Path
 
+from btrfs_setup import configure_ephemeral_storage, copy_repository_to_persist
 
 ROOT = Path(__file__).resolve().parent.parent
-SETTINGS_FILE = ROOT / "machine-settings.nix"
-HARDWARE_FILE = ROOT / "hardware-configuration.nix"
+SETTINGS_FILE = ROOT / "hosts" / "nixos" / "machine-settings.nix"
+HARDWARE_FILE = ROOT / "hardware" / "hardware-configuration.nix"
 
 
 def nix_string(value):
@@ -341,6 +342,12 @@ def main():
         print("Setup cancelled; no settings were written.")
         return 1
 
+    target_root = None
+    if settings["ephemeralRoot"] and prompt_yes_no(
+        "Create and mount the ephemeral Btrfs subvolumes automatically", default=False
+    ):
+        target_root = configure_ephemeral_storage(prompt_yes_no)
+
     save_settings(settings)
     print(f"Saved machine settings to {SETTINGS_FILE.name}.")
 
@@ -348,8 +355,14 @@ def main():
         "Generate hardware configuration from the mounted installation target",
         default=False,
     ):
-        target_root = input("Target root mount path [/mnt]: ").strip() or "/mnt"
-        generate_hardware_config(target_root)
+        default_target = target_root or "/mnt"
+        hardware_target = (
+            input(f"Target root mount path [{default_target}]: ").strip() or default_target
+        )
+        generate_hardware_config(hardware_target)
+
+    if target_root is not None:
+        copy_repository_to_persist(target_root)
 
     print("After installing NixOS, run `make rclone-setup` to configure cloud credentials.")
     return 0
@@ -359,4 +372,4 @@ if __name__ == "__main__":
     try:
         raise SystemExit(main())
     except (OSError, RuntimeError, subprocess.CalledProcessError, ValueError) as error:
-        raise SystemExit(f"setup: {error}")
+        raise SystemExit(f"my-nixos-setup: {error}")

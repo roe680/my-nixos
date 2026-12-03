@@ -1,11 +1,13 @@
 # Optional Btrfs ephemeral root
 
-This is an experimental, fresh-install-only variant of the procedure in
-[INSTALLATION.md](./INSTALLATION.md). Follow its firmware, disk-identification,
-and backup guidance first. Do not enable this on an existing installation or
-on the only copy of important data. The initrd and NixOS configuration have
-been evaluated and built, but boot-time deletion and replacement have not been
-tested on a real disk.
+This is an experimental variant for a **new NixOS installation**, not for
+turning the currently running installation ephemeral. Follow
+[INSTALLATION.md](./INSTALLATION.md) and keep the original system and backups
+intact until the new system is verified. The setup can copy `/home` and save an
+old `/etc/nixos`, but it deliberately does not migrate the rest of the old
+operating system. The initrd and NixOS configuration have been evaluated and
+built, but boot-time deletion and replacement have not been tested on a real
+disk.
 
 The root subvolume is replaced from `@root-blank` at every boot. The mode
 requires all listed subvolumes on the same Btrfs filesystem:
@@ -22,63 +24,47 @@ requires all listed subvolumes on the same Btrfs filesystem:
 
 `@snapshots` does not enable scheduled snapshots or rollback. The reset is not
 a backup, and data not explicitly persisted is removed from `/` at reboot.
-`make setup` does not partition, format, create subvolumes, or migrate data.
 The configuration marks `/nix` and `/persist` as `neededForBoot`.
 
-## Create and mount the subvolumes
+## Automatic setup
 
-Use the Btrfs and ESP PARTUUIDs verified for this computer. The formatting
-commands below destroy their target partitions; run them only for newly
-created partitions. Do not format a shared Windows ESP. Run these commands
-from the installer's root shell.
+Subvolume creation and mounting can be handled by `make setup` or separately by
+`make btrfs-setup`. These commands **do not partition or format disks**. Prepare an
+existing Btrfs filesystem and an existing FAT EFI System Partition first. Run from
+a temporary checkout in the installer environment, not from a path that will be
+covered by the new mounts. If GNU Make is unavailable, run
+`./scripts/btrfs_setup.py` directly:
 
 ```sh
-BTRFS_PART=/dev/disk/by-partuuid/REPLACE_WITH_BTRFS_PARTUUID
-ESP_PART=/dev/disk/by-partuuid/REPLACE_WITH_ESP_PARTUUID
-mkfs.btrfs -L NIXOS "$BTRFS_PART"
-mkfs.fat -F 32 -n NIXBOOT "$ESP_PART"
-
-mkdir -p /mnt/top /mnt/target
-mount -o subvolid=5 "$BTRFS_PART" /mnt/top
-for subvol in @root @root-blank @home @nix @log @persist @snapshots; do
-  btrfs subvolume create "/mnt/top/$subvol"
-done
-
-mkdir -p /mnt/top/@root-blank/boot /mnt/top/@root-blank/home \
-  /mnt/top/@root-blank/nix /mnt/top/@root-blank/persist \
-  /mnt/top/@root-blank/.snapshots /mnt/top/@root-blank/var/log \
-  /mnt/top/@root-blank/var/lib /mnt/top/@root-blank/etc/nixos \
-  /mnt/top/@root-blank/etc/ssh \
-  /mnt/top/@root-blank/etc/NetworkManager/system-connections
-btrfs property set -ts /mnt/top/@root-blank ro true
-umount /mnt/top
-
-mount -o subvol=@root,compress=zstd,noatime "$BTRFS_PART" /mnt/target
-mkdir -p /mnt/target/boot /mnt/target/home /mnt/target/nix \
-  /mnt/target/persist /mnt/target/.snapshots /mnt/target/var/log
-mount -o subvol=@home,compress=zstd,noatime "$BTRFS_PART" /mnt/target/home
-mount -o subvol=@nix,compress=zstd,noatime "$BTRFS_PART" /mnt/target/nix
-mount -o subvol=@log,compress=zstd,noatime "$BTRFS_PART" /mnt/target/var/log
-mount -o subvol=@persist,compress=zstd,noatime "$BTRFS_PART" /mnt/target/persist
-mount -o subvol=@snapshots,compress=zstd,noatime "$BTRFS_PART" /mnt/target/.snapshots
-mount "$ESP_PART" /mnt/target/boot
-mkdir -p /mnt/target/persist/etc/nixos
+git clone https://github.com/roe680/my-nixos.git /root/my-nixos
+cd /root/my-nixos
+make btrfs-setup
 ```
 
-## Configure and install
+The command asks for the existing Btrfs partition, EFI partition, installation
+root, and optional mounted old Linux root. It creates the seven subvolumes
+above, marks `@root-blank` read-only, mounts them under `/mnt/target`, copies
+`/home` to `@home`, and saves an existing `/etc/nixos` as
+`/mnt/target/persist/etc/nixos-migration-backup`. The original source is not
+modified. Old `/nix`, logs, `/var/lib`, credentials, and other OS state are not
+copied. It also copies the current repository to
+`/mnt/target/persist/etc/nixos`.
 
-Set up the repository under the persistent subvolume so it survives the first
-root reset:
+Alternatively, `make setup` can perform the same storage setup during
+the normal settings wizard. Choose `ephemeralRoot = true`, then confirm its
+automatic Btrfs setup prompt. That flow also generates the machine settings
+and, if selected, the detected hardware configuration.
+
+If you ran `./scripts/btrfs_setup.py` separately, continue in the persistent checkout:
 
 ```sh
-git clone https://github.com/roe680/my-nixos.git /mnt/target/persist/etc/nixos
 cd /mnt/target/persist/etc/nixos
 make setup
 ```
 
-Choose `ephemeralRoot = true`. If generating hardware configuration, use
-`/mnt/target` as the mounted installation root. The generated configuration
-depends on the mounts above, so complete and verify them before generation.
+Choose `ephemeralRoot = true` and decline automatic subvolume creation because
+the volumes are already mounted. If generating hardware configuration, use
+`/mnt/target` as the mounted installation root.
 For NixOS installer environments where flakes are disabled, enable them for
 the current shell:
 

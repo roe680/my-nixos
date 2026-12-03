@@ -64,7 +64,7 @@
     }@inputs:
     let
       system = "x86_64-linux";
-      machineSettings = import ./machine-settings.nix;
+      machineSettings = import ./hosts/nixos/machine-settings.nix;
       hostname = machineSettings.hostname or "nixos";
       username = machineSettings.username or "roe";
       overlays = with inputs; [
@@ -109,7 +109,7 @@
             ;
         };
         modules = [
-          ./configuration.nix
+          ./hosts/nixos/configuration.nix
           { nixpkgs.overlays = overlays; }
           home-manager.nixosModules.home-manager
           {
@@ -124,7 +124,7 @@
               extraSpecialArgs = {
                 inherit inputs machineSettings username;
               };
-              users.${username} = import ./home;
+              users.${username} = import ./users/roe/home;
             };
           }
           agenix.nixosModules.default

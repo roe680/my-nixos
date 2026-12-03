@@ -67,27 +67,30 @@ converter.
 
 | Path | Purpose |
 |---|---|
-| `modules/home/` | Reusable Home Manager modules |
-| `home/` | This machine's Home Manager configuration |
+| `modules/` | Reusable NixOS and Home Manager modules |
+| `users/roe/home/` | This user's Home Manager configuration |
+| `hardware/` | Detected hardware configuration and machine-specific hardware modules |
+| `hosts/nixos/` | Host entry point and machine settings |
 | `scripts/` | Setup and standalone helper scripts |
 | `templates/` | Nix development shells and project templates |
-| `machine-settings.nix`, `hardware-configuration.nix` | Host-specific settings and detected hardware |
 | `INSTALLATION.md` | New-machine installation guide |
 | `BTRFS-EPHEMERAL.md` | Optional ephemeral-root installation |
 
-The tracked machine settings and hardware configuration are specific to the
-maintainer's UX3405CA. Review them and run `make setup` before using this flake
-on another machine; do not reuse its disk identifiers or Windows EFI handle.
-The main Home Manager configuration and `home/development.nix` also contain
-user-specific defaults; review them before applying this setup to another
-account.
+The host settings and detected hardware configuration are specific to the
+maintainer's UX3405CA. Review them and run `./scripts/nixos_setup.py` before using
+this flake on another machine; do not reuse its disk identifiers or Windows EFI
+handle.
+The configuration under `users/roe/home/` contains user-specific defaults;
+review it before applying this setup to another account. Reusable settings
+belong under `modules/`, separated into NixOS and Home Manager modules.
 
 ## Setup and safety
 
 Start with [SETUP.md](./SETUP.md) or the complete
-[installation guide](./INSTALLATION.md). `make setup` does not partition or
-format disks. The optional ephemeral-root mode is experimental and intended
-for fresh installations only; its real-disk boot behavior has not been tested.
+[installation guide](./INSTALLATION.md). `./scripts/nixos_setup.py` does not partition
+or format disks; it can create ephemeral-root subvolumes on an existing Btrfs
+filesystem. This mode is experimental and intended for fresh installations
+only; its real-disk boot behavior has not been tested.
 
 Local Windows driver extracts and generated tuning data must not be committed.
 The directories `speaker-tuning-local/` and `speaker-tuning-output/` are

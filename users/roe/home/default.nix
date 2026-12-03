@@ -224,9 +224,9 @@ in
     ./development.nix
     ./apps.nix
     ./noctalia.nix
-    ../templates/home/rust.nix
-    ../modules/home/speaker-tuning.nix
-    ../modules/home/dmmgameplayer.nix
+    ../../../templates/home/rust.nix
+    ../../../modules/home/speaker-tuning.nix
+    ../../../modules/home/dmmgameplayer.nix
   ];
 
   home.packages = [

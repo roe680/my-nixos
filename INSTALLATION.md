@@ -1,12 +1,21 @@
 # このリポジトリから新しいPCへNixOSをインストールする
 
-この手順は、公式NixOSインストーラーUSBから、このリポジトリのflakeを使って新しいx86_64 UEFI PCをセットアップするためのものです。独自ISOの作成やディスクの自動パーティション機能はありません。特にディスク消去、既存Windows領域の変更、Btrfsサブボリューム作成は手動です。
+この手順は、公式NixOSインストーラーUSBから、このリポジトリのflakeを使って新しいx86_64 UEFI PCをセットアップするためのものです。独自ISOの作成やパーティション作成・フォーマットは行いません。ephemeral rootを選ぶ場合、既存Btrfs上のサブボリューム作成とマウントはセットアップコマンドで自動化できます。
+
+## 手順の全体像
+
+1. BitLocker回復キーと必要なデータをバックアップし、BIOS/UEFIと対象ディスクを確認します。
+2. パーティション作成・フォーマットは手動で行います。Windowsを残す場合は既存領域を変更しません。
+3. 通常ルートは手動でBtrfsサブボリュームを用意します。ephemeral rootは既存Btrfs/ESPを指定して `make setup` でサブボリューム作成・マウントできます。
+4. 設定を生成してインストールし、初回起動後にWindowsとNixOSの両方を確認します。
+
+`make setup` はパーティションの作成・フォーマットはしません。自動Btrfs setupでは新しいサブボリュームを作り、選択した旧ルートから `/home` を移行し、旧 `/etc/nixos` をバックアップ領域にコピーします。コピー元は削除しません。Makeが使えない場合は `./scripts/nixos_setup.py` を直接実行できます。ephemeral rootは新規インストール向けで、実ディスクからの起動・リセットは未検証です。
 
 ## 0. 実機テストの安全性
 
 - リポジトリの既定値は `ephemeralRoot = false` で、通常ルートは永続します。起動時リセットを有効にする構成は別途Btrfsサブボリュームを必要とし、条件が揃わない構成は評価時に拒否されます。既存インストールで有効化しないでください。
 - 起動時リセットはNix評価とinitrdのビルドまで確認済みですが、実ディスクからの起動・リセットはまだ実機テストしていません。初回の実験はVMまたは消去してよい別ディスクで行い、通常使用中のOSや唯一のWindows環境では試さないでください。手順は [BTRFS-EPHEMERAL.md](./BTRFS-EPHEMERAL.md) を参照してください。
-- 既存インストールで設定全体を確認するなら、リポジトリで次を実行します（`HOST` は `make setup` で選んだhostname）。ディスク操作はしませんが、`test` は実行中のシステム設定を一時的に切り替えます。
+- 既存インストールで設定全体を確認するなら、リポジトリで次を実行します（`HOST` は `./scripts/nixos_setup.py` で選んだhostname）。ディスク操作はしませんが、`test` は実行中のシステム設定を一時的に切り替えます。
 
   ```sh
   HOST=nixos
@@ -18,9 +27,9 @@
 
 | 情報 | どこで確認・決定するか |
 |---|---|
-| ホスト名、ログイン名 | 自分で決める。`make setup` で入力 |
+| ホスト名、ログイン名 | 自分で決める。`./scripts/nixos_setup.py` で入力 |
 | UX3405CA / genericプロファイル | ASUS UX3405CAだけをDMIのメーカー名と製品名で判定。それ以外はgeneric |
-| インストール先ディスク、パーティション | UEFI/Windowsを確認してから決定。`make setup` は作成・削除しない |
+| インストール先ディスク、パーティション | UEFI/Windowsを確認してから決定。パーティション作成・削除・フォーマットは手動 |
 | LinuxのESP（EFI System Partition） | ESPのデバイスとUUID。通常は `/boot` にマウント |
 | WindowsのEFIハンドル | Windowsが別ESPにある場合、対象PCのUEFI Shellで確認。`HD0b` は現在のPCで確認済みの値であり、他PCには流用しない |
 | Windows NTFS UUIDとマウント先 | Windows領域をLinuxからマウントする場合だけ必要。例 `/mnt/windows` |
@@ -31,6 +40,17 @@
 インストーラーを起動する前に、必要なデータとWindowsのBitLocker回復キーを別の場所へバックアップしてください。既存のWindowsとデュアルブートする場合は、Windowsの回復キーと起動確認を済ませるまでEFI・VMD・パーティション設定を変更しないでください。
 
 Windows領域をNixOSから読み書きするなら、Windowsの高速スタートアップを無効にして完全シャットダウンし、NTFSが休止・dirty状態でないことを確認します。BitLockerで暗号化されたWindows領域は、通常のNTFSマウント設定だけでは読めません。
+
+### WindowsのBitLockerをオフにする
+
+Windows領域をNixOSから通常のNTFSとして読み書きする場合は、インストール前にBitLockerを**一時停止ではなく無効化（復号）**します。復号中もWindowsを使えますが、完了するまでは電源を切らず、AC電源に接続してください。
+
+1. BitLocker回復キーをMicrosoftアカウント以外の安全な場所にも保存し、キーでWindowsを回復できることを確認します。
+2. Windowsで「BitLockerの管理」（コントロール パネル → システムとセキュリティ → BitLocker ドライブ暗号化）を開き、OSドライブおよび必要なデータドライブごとに **BitLockerを無効にする** を選びます。Windows Homeなどで「デバイスの暗号化」が表示される場合は、設定 → プライバシーとセキュリティ → デバイスの暗号化からオフにします。
+3. 復号が完了したことを確認します。「BitLockerの管理」で保護が無効になったことを確認するか、管理者ターミナルで `manage-bde -status C:` を実行し、変換状態が「完全に暗号化解除」、暗号化率が `0.0%` であることを確認します。別のWindowsボリュームも使う場合はそれぞれ確認します。
+4. 高速スタートアップを無効にしてWindowsを完全シャットダウンします。
+
+「保護の中断」は暗号化を解除せず、再起動後に保護が戻ることがあります。BitLockerを維持する場合はNTFS領域を通常のLinux NTFSマウントとして読めないため、Windows領域のマウント設定を追加しないでください。Windows自体を残す場合、BitLockerを無効にするかどうかはセキュリティ上の判断です。無効化するなら、回復キーの保管に加え、インストール後にWindowsが起動できることを確認してください。
 
 ## 2. BIOS / UEFI
 
@@ -60,7 +80,7 @@ BIOS画面の名前や項目は機種・ファームウェア版で異なりま�
 ISOに `make`、`git`、Python、またはパーティション/Btrfsツールがない場合は、必要なものを一時的なシェルで用意できます。
 
 ```sh
-sudo nix-shell -p git gnumake python3 parted gptfdisk btrfs-progs dosfstools
+sudo nix-shell -p git gnumake python3 parted gptfdisk btrfs-progs dosfstools rsync util-linux
 ```
 
 このシェル内でセットアップとディスク操作を行います。GUIパーティションツールがあることは前提にせず、`parted` や `gdisk` などを使うか、使い慣れた別の環境で事前にパーティションを作成してください。
@@ -90,11 +110,11 @@ lspci -nnk | grep -iA4 -E 'VMD|Non-Volatile|NVMe'
 - 対象PCの起動メニューから **EDK2 UEFI Shell** を起動し、`map -c` で表示されるハンドルからWindows ESPを探します。候補のハンドルに移動して `ls EFI\Microsoft\Boot` を確認し、`bootmgfw.efi` があることを確かめます。必要ならそのファイルを直接起動し、Windowsまで到達するかテストします。
 - ハンドル名の例は `HD0c3` などで、ファームウェアのマッピングに依存します。`HD0b` は現在のPCで確認済みの値ですが、別PCでは必ずそのPC上で確認してください。`lsblk` のディスク番号やパーティション番号から機械的に作る値ではありません。
 
-Windows Boot Managerが別ESPにある場合は、`make setup` でWindows NTFS領域のマウント設定とは独立して、そのPCで確認したEFIハンドルを指定します。同じESPまたはWindowsを使わない場合は空欄にします。
+Windows Boot Managerが別ESPにある場合は、`./scripts/nixos_setup.py` でWindows NTFS領域のマウント設定とは独立して、そのPCで確認したEFIハンドルを指定します。同じESPまたはWindowsを使わない場合は空欄にします。
 
 ## 4. パーティション計画
 
-このリポジトリや `make setup` はパーティションを作りません。`parted`、`gdisk` など理解しているパーティション管理ツールで手動作成します。
+このリポジトリのセットアップスクリプトはパーティションを作りません。`parted`、`gdisk` など理解しているパーティション管理ツールで手動作成します。既存のBtrfsとESPがあれば、`./scripts/nixos_setup.py` / `./scripts/btrfs_setup.py` でサブボリュームの作成・マウントを自動化できます。
 
 ### 新品の空ディスクを使う場合
 
@@ -115,6 +135,12 @@ WindowsのパーティションやESPをフォーマットしないでくださ�
 **フォーマット前に必ず `lsblk` でデバイス名・サイズ・既存ファイルシステムを再確認してください。** 次のコマンド例の `/dev/<...>` は説明用です。実デバイスを確認せずに置換・実行しないでください。
 
 ## 5. Btrfsを用意してマウントする
+
+ephemeral rootでは、既存BtrfsパーティションとESPを用意したあと、
+`make setup` の自動セットアップでサブボリューム作成とマウントを
+行えます。自動化する場合は、以下の手動サブボリューム作成コマンドを実行
+せず、[BTRFS-EPHEMERAL.md](./BTRFS-EPHEMERAL.md) の手順に進んでください。
+このコマンドはパーティション作成・フォーマットは行いません。
 
 以下の `REPLACE_WITH_..._PARTUUID` は、パーティション作成後に `lsblk` / `blkid` で確認したPARTUUIDに置き換えます。PARTUUIDはフォーマット前から存在するため、`mkfs` とマウントの両方で使えます。`mkfs` は対象を消去するので、新規作成した領域だけに実行してください。
 
@@ -146,12 +172,12 @@ mount "$ESP_PART" /mnt/boot
 
 `ephemeralRoot = true` の詳細な専用手順、必要なBtrfsサブボリューム、永続化パス、インストール後の確認方法は [BTRFS-EPHEMERAL.md](./BTRFS-EPHEMERAL.md) を参照してください。実機での起動・リセットは未検証です。
 
-## 6. リポジトリを置き、`make setup` を実行する
+## 6. セットアップスクリプトを実行する
 
-通常ルートではリポジトリを `/mnt/etc/nixos` に置きます。ephemeral rootでは、初回起動後も設定を残せるよう、必ず永続領域に置きます。詳細は [BTRFS-EPHEMERAL.md](./BTRFS-EPHEMERAL.md) を参照してください。
+通常ルートではリポジトリを `/mnt/etc/nixos` に置きます。ephemeral rootの自動作成ではインストーラー側の一時領域（例 `/root/my-nixos`）からセットアップを実行してください。スクリプトは設定リポジトリを `/mnt/target/persist/etc/nixos` にコピーします。Makeが使えない場合は `./scripts/nixos_setup.py` を直接実行できます。詳細は [BTRFS-EPHEMERAL.md](./BTRFS-EPHEMERAL.md) を参照してください。
 
 ```sh
-# 通常ルートの場合
+# 通常ルートで、ファイルシステムを手動でマウント済みの場合
 mkdir -p /mnt/etc/nixos
 git clone https://github.com/roe680/my-nixos.git /mnt/etc/nixos
 cd /mnt/etc/nixos
@@ -159,9 +185,9 @@ make setup
 ```
 
 ```sh
-# ephemeral rootの場合（@persistを/mnt/target/persistにマウント済み）
-git clone https://github.com/roe680/my-nixos.git /mnt/target/persist/etc/nixos
-cd /mnt/target/persist/etc/nixos
+# ephemeral rootで自動サブボリューム作成する場合
+git clone https://github.com/roe680/my-nixos.git /root/my-nixos
+cd /root/my-nixos
 make setup
 ```
 
@@ -169,20 +195,21 @@ make setup
 
 1. hostname、username
 2. hardware profile（ASUSかgeneric）
-3. ルートリセットを使うか（初回は通常 `n`。使う場合は先に上記Btrfs構成を完成させる）
+3. ルートリセットを使うか（使う場合は新規インストールのみ）
 4. SSH公開鍵（任意）
 5. Windows NTFS UUID、マウント先（任意）
 6. 別ESPのWindowsを起動する場合、そのPCで確認したUEFI Shell handle（NTFS UUIDとは独立）
 7. rclone remote名とホーム内マウント先（任意。認証はインストール後）
-8. hardware configを生成するか。`y` の場合、通常は `/mnt`、ephemeral rootなら `/mnt/target` を指定
+8. ephemeral rootを選んだ場合、サブボリュームを自動作成するか（BtrfsパーティションとESPを指定。パーティションの作成・フォーマットはしない）
+9. hardware configを生成するか。自動作成時は `/mnt/target` が既定値
 
-setupは、指定したrootが正確なマウントポイントか確認し、`nixos-generate-config --root <target> --dir <temporary-dir>` で検出したファイルをNix構文チェックしてから、リポジトリの `hardware-configuration.nix` に置きます。既存ファイルはバックアップされます。**検出結果はマウント済みの状態に依存する**ため、`/boot`、`/home`、`/nix` などを先に正しい場所へマウントしてください。
+setupは、指定したrootが正確なマウントポイントか確認し、`nixos-generate-config --root <target> --dir <temporary-dir>` で検出したファイルをNix構文チェックしてから、リポジトリの `hardware/hardware-configuration.nix` に置きます。既存ファイルはバックアップされます。**検出結果はマウント済みの状態に依存する**ため、`/boot`、`/home`、`/nix` などを先に正しい場所へマウントしてください。
 
-`hardware-configuration.nix` は自動検出されるファイルシステム、swap、initrd向けデバイス情報などです。手動で設定したASUS用kernel paramsやドライバーはここに移さず、`hardware.nix` に残します。`make setup` は `hardware.nix` を上書きしません。
+`hardware/hardware-configuration.nix` は自動検出されるファイルシステム、swap、initrd向けデバイス情報などです。手動で設定したASUS用kernel paramsやドライバーはここに移さず、`hardware/hardware.nix` に残します。`./scripts/nixos_setup.py` は `hardware/hardware.nix` を上書きしません。
 
 ### hardware profileの注意
 
-`make setup` はDMIのメーカー名と製品名がそれぞれASUS、UX3405CAに一致するときだけ `ux3405ca` を候補にします。それ以外は `generic` が候補です。`ux3405ca` profileには `i915.force_probe` / `xe.force_probe`、NPU、タッチパッド名など機種固有の設定があります。異なる機種では選ばないでください。genericでも共通の開発環境やMPLAB Xなどは設定されます。
+`./scripts/nixos_setup.py` はDMIのメーカー名と製品名がそれぞれASUS、UX3405CAに一致するときだけ `ux3405ca` を候補にします。それ以外は `generic` が候補です。`ux3405ca` profileには `i915.force_probe` / `xe.force_probe`、NPU、タッチパッド名など機種固有の設定があります。異なる機種では選ばないでください。genericでも共通の開発環境やMPLAB Xなどは設定されます。
 
 ### hardware configを単独で出力したい場合
 
@@ -204,7 +231,7 @@ nixos-enter --root /mnt -c "passwd ${USERNAME}"
 
 Git flakeは未追跡ファイルを入力に含めません。このリポジトリのsetupは既存の追跡済み設定ファイルを更新します。新しいNixモジュールを追加した場合は、そのファイルだけを意図的に `git add <path>` してから評価してください。バックアップや秘密ファイルを含めて `git add .` / `git add -N .` しないでください。
 
-`HOST` と `USERNAME` は `make setup` で選んだ値に変更し、実行前にコマンドを読み直してください。インストール完了後:
+`HOST` と `USERNAME` は `./scripts/nixos_setup.py` で選んだ値に変更し、実行前にコマンドを読み直してください。自動サブボリューム作成時は設定が永続領域にあるため、flakeパスを `/mnt/target/persist/etc/nixos` にします。インストール完了後:
 
 ```sh
 sync
@@ -256,3 +283,4 @@ ephemeral rootのマウント確認とリセット試験は [BTRFS-EPHEMERAL.md]
 - [ASUS UX3405CA manuals](https://www.asus.com/ie/supportonly/ux3405ca/helpdesk_manual/) — 機種固有のユーザーマニュアル。BIOS項目はファームウェア版に依存
 - [Linux kernel VMD driver](https://github.com/torvalds/linux/blob/master/drivers/pci/controller/vmd.c) — LinuxにはIntel VMDドライバーがある
 - [Microsoft BitLocker recovery overview](https://learn.microsoft.com/en-us/windows/security/operating-system-security/data-protection/bitlocker/recovery-overview) — ファームウェア・ブート状態変化時の回復キー
+- [Microsoft BitLocker operations guide](https://learn.microsoft.com/en-us/windows/security/operating-system-security/data-protection/bitlocker/operations-guide) — BitLockerを無効化して復号する手順

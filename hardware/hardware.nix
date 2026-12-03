@@ -27,7 +27,7 @@ in
         "ux3405ca"
         "generic"
       ];
-      message = "machine-settings.nix: hardwareProfile must be 'ux3405ca' or 'generic'.";
+      message = "hosts/nixos/machine-settings.nix: hardwareProfile must be 'ux3405ca' or 'generic'.";
     }
   ];
 

@@ -13,22 +13,22 @@
   };
   imports = [
     inputs.impermanence.nixosModules.impermanence
-    ./impermanence.nix
-    ./google.nix
-    ./steam.nix
-    ./niri.nix
-    ./desktop-sessions.nix
-    ./hardware-configuration.nix
-    ./hardware.nix
-    ./ollama.nix
-    ./core.nix
-    ./development.nix
-    ./template.nix
-    ./audio.nix
-    ./bluetooth.nix
-    ./podman.nix
-    ./secrets.nix
-    ./virtualisation.nix
+    ../../modules/nixos/impermanence.nix
+    ../../modules/nixos/google.nix
+    ../../modules/nixos/steam.nix
+    ../../modules/nixos/niri.nix
+    ../../modules/nixos/desktop-sessions.nix
+    ../../hardware/hardware-configuration.nix
+    ../../hardware/hardware.nix
+    ../../modules/nixos/ollama.nix
+    ../../modules/nixos/core.nix
+    ../../modules/nixos/development.nix
+    ../../modules/nixos/template.nix
+    ../../modules/nixos/audio.nix
+    ../../modules/nixos/bluetooth.nix
+    ../../modules/nixos/podman.nix
+    ../../modules/nixos/secrets.nix
+    ../../modules/nixos/virtualisation.nix
   ];
   fileSystems =
     let

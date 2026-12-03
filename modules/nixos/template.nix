@@ -4,7 +4,7 @@ _: {
     to = {
       # NixOSが要求する「flake型（attribute set）」の構造を完全に満たす記述です
       flake = {
-        outPath = ./templates;
+        outPath = ../../templates;
       };
     };
   };

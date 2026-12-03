@@ -2,7 +2,7 @@
 
 For the complete from-scratch installer procedure, including firmware, disk layout, Windows EFI, Btrfs, and first-boot checks, see [INSTALLATION.md](./INSTALLATION.md).
 
-`make setup` collects machine-specific settings for the flake:
+`./scripts/nixos_setup.py` collects machine-specific settings for the flake:
 
 - NixOS hostname and login name
 - UX3405CA-specific profile (only suggested on an exact DMI model match) or generic profile
@@ -12,7 +12,15 @@ For the complete from-scratch installer procedure, including firmware, disk layo
 - Optional SSH public key for passwordless remote login
 - Optionally, a generated `hardware-configuration.nix` from an already-mounted installation target
 
-It does **not** partition or format disks, create Btrfs subvolumes, or copy data. Back up `/etc/nixos` and personal data before changing storage. Prepare and mount the target filesystem first; for Btrfs, mount the intended root and any separate subvolumes at their final paths under `/mnt`. For ext4-to-Btrfs migration, use a separate target filesystem and copy the data before running setup.
+It does **not** partition or format disks. For an ephemeral Btrfs install,
+`./scripts/nixos_setup.py` can create the required subvolumes and mounts after you select
+the existing Btrfs and EFI partitions. It can copy `/home` into `@home` and
+preserve an old `/etc/nixos` under `@persist/etc/nixos-migration-backup`; source
+data is never deleted. The separate `./scripts/btrfs_setup.py` command performs that
+storage setup and copies the current repository into `@persist/etc/nixos`.
+Back up `/etc/nixos` and personal data first. Neither command partitions or
+formats disks. These are repository-local executables, so setup does not invoke
+the `make` CLI.
 
 From the configuration repository on the installer, run:
 
@@ -20,9 +28,22 @@ From the configuration repository on the installer, run:
 make setup
 ```
 
-If asked to generate hardware configuration, enter the mounted target root (usually `/mnt`). It must be an exact mount point; a fresh installation does not need to contain `/etc/os-release`. The generated file is syntax-checked with `nix-instantiate --parse` before replacing the repository's `hardware-configuration.nix`; malformed output is rejected and the previous file is retained as a timestamped backup. The generator detects the filesystems as they are mounted, so complete the storage layout before accepting this step.
+The Makefile targets invoke the repository-local scripts. If GNU Make is not
+available, run `./scripts/nixos_setup.py` directly instead.
 
-During setup, the `ux3405ca` profile is suggested only when the installer identifies an ASUS UX3405CA by DMI vendor and product name. It enables model-specific kernel parameters, modules, NPU/graphics settings, `asusd`, touchpad, and device rules. Choose `generic` for any other model; it retains shared development udev rules and MPLAB X. Keep manual hardware settings in `hardware.nix`, not the generated `hardware-configuration.nix`.
+For ephemeral root, either select automatic Btrfs setup during
+`make setup` or run `make btrfs-setup` first. The latter
+creates and mounts subvolumes and copies this repository into
+`/mnt/target/persist/etc/nixos`; then run `make setup` there and decline
+automatic creation because the subvolumes already exist. If asked to generate
+hardware configuration, enter the mounted target root (usually `/mnt` or
+`/mnt/target`). It must be an exact mount point; a fresh installation does not
+need to contain `/etc/os-release`. The generated file is syntax-checked with
+`nix-instantiate --parse` before replacing `hardware/hardware-configuration.nix`;
+malformed output is rejected and the previous file is retained as a timestamped
+backup.
+
+During setup, the `ux3405ca` profile is suggested only when the installer identifies an ASUS UX3405CA by DMI vendor and product name. It enables model-specific kernel parameters, modules, NPU/graphics settings, `asusd`, touchpad, and device rules. Choose `generic` for any other model; it retains shared development udev rules and MPLAB X. Keep manual hardware settings in `hardware/hardware.nix`, not the generated `hardware/hardware-configuration.nix`.
 
 After confirming the generated configuration, install using the hostname selected during setup:
 
@@ -44,9 +65,9 @@ After booting the new system, configure cloud credentials interactively:
 make rclone-setup
 ```
 
-This runs `rclone config`; credentials are stored in the user's rclone configuration, not in this repository. Do not commit machine-specific edits to `machine-settings.nix` or generated hardware configuration.
+This runs `rclone config`; credentials are stored in the user's rclone configuration, not in this repository. Do not commit machine-specific edits to `hosts/nixos/machine-settings.nix` or generated hardware configuration.
 
-The optional ephemeral-root mode is intended for a **fresh installation only** and defaults off. When enabled, initrd replaces `@root` with a snapshot of `@root-blank` on every boot. It requires `@root`, `@root-blank`, `@home`, `@nix`, `@log`, `@persist`, and `@snapshots` on the same Btrfs filesystem. `/var/lib`, `/etc/nixos`, `/etc/ssh`, `/etc/NetworkManager/system-connections`, `/etc/machine-id`, and `/etc/shadow` are persisted under `@persist`. The mode validates its required mounts; missing or mismatched mounts prevent evaluation. `make setup` does not create, format, or migrate subvolumes. See [BTRFS-EPHEMERAL.md](./BTRFS-EPHEMERAL.md) for the complete layout, installation, password persistence, and isolated test procedure. Boot-time deletion and replacement have only been build-tested, not exercised on a real disk.
+The optional ephemeral-root mode is intended for a **fresh installation only** and defaults off. When enabled, initrd replaces `@root` with a snapshot of `@root-blank` on every boot. It requires `@root`, `@root-blank`, `@home`, `@nix`, `@log`, `@persist`, and `@snapshots` on the same Btrfs filesystem. `/var/lib`, `/etc/nixos`, `/etc/ssh`, `/etc/NetworkManager/system-connections`, `/etc/machine-id`, and `/etc/shadow` are persisted under `@persist`. The mode validates its required mounts; missing or mismatched mounts prevent evaluation. See [BTRFS-EPHEMERAL.md](./BTRFS-EPHEMERAL.md) for the complete layout, installation, password persistence, and isolated test procedure. Boot-time deletion and replacement have only been build-tested, not exercised on a real disk.
 
 Other account setup is intentionally left to each user: sign in to 1Password and Steam, and run `gh auth login` if you use GitHub CLI. The agenix files in this repository are only scaffolding; no encrypted secrets are currently enabled. If you later add secrets, provision the age identity and recipients separately. Ollama is enabled, but models are not pre-downloaded; pull only the models you want after installation.
 
@@ -60,7 +81,7 @@ For ASUS Dolby speaker tuning, setup records the Windows partition mount point. 
 make speaker-tuning-setup
 ```
 
-This runs the pinned `speaker-tuning-to-easyeffects` converter against `<Windows mount point>/Windows` and enables EasyEffects autoload. If `make setup` did not record a Windows mount, it checks the default path `/mnt/windows/Windows`. Otherwise, pass a driver or tuning file directly to `speaker-tuning-setup`, or use `speaker-tuning-setup --windows /path/to/Windows --autoload`. The converter requires EasyEffects 8.x; its generated preset and tuning file are user data and are not committed to this repository.
+This runs the pinned `speaker-tuning-to-easyeffects` converter against `<Windows mount point>/Windows` and enables EasyEffects autoload. If `./scripts/nixos_setup.py` did not record a Windows mount, it checks the default path `/mnt/windows/Windows`. Otherwise, pass a driver or tuning file directly to `speaker-tuning-setup`, or use `speaker-tuning-setup --windows /path/to/Windows --autoload`. The converter requires EasyEffects 8.x; its generated preset and tuning file are user data and are not committed to this repository.
 
 ## Existing Btrfs root
 
@@ -68,4 +89,6 @@ If the current root is already Btrfs, first create and populate the desired subv
 
 ## ext4 or another filesystem
 
-Use a separate target filesystem or disk for Btrfs, then copy data while preserving ownership, ACLs, extended attributes, and hard links (for example, `rsync -aHAX --numeric-ids`). Keep the original filesystem intact until the new installation has been verified. `make setup` only records settings and generated hardware information; it does not perform this copy.
+Use a separate target filesystem or disk for Btrfs. `./scripts/nixos_setup.py` can copy
+`/home` and preserve `/etc/nixos` when migrating; keep the original filesystem
+intact until the new installation has been verified.
