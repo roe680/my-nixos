@@ -69,7 +69,10 @@ in
     };
   };
 
-  environment.systemPackages = [ pkgs.mplab-x ] ++ lib.optionals isUx3405ca [ pkgs.asusctl ];
+  environment.systemPackages = [
+    pkgs.mplab-x
+    pkgs.xc8
+  ] ++ lib.optionals isUx3405ca [ pkgs.asusctl ];
 
   services = {
     power-profiles-daemon.enable = true;
