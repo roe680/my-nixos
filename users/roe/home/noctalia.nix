@@ -22,39 +22,98 @@
       };
 
       bar = {
-        order = [ "default" ];
-        widgets.enabled = false;
-        default = {
-          position = "left";
+        order = [ "widgets" ];
+        default.enabled = false;
+        widgets = {
           enabled = true;
-          auto_hide = false;
-          reserve_space = true;
-          thickness = 48;
-          background_opacity = 0.2;
+          position = "left";
           compositor_blur = true;
-          border_width = 0;
-          radius = 20;
-          margin_ends = 4;
+          thickness = 24;
           margin_edge = 4;
-          padding = 2;
-          widget_spacing = 6;
+          margin_ends = 20;
           capsule = true;
-          capsule_opacity = 0.5;
           start = [
-            "launcher"
-            "clock"
-            "sysmon"
-            "active_window"
-            "media"
-          ];
-          center = [ "workspaces" ];
-          end = [
+            "workspaces"
+            "taskbar"
             "tray"
-            "notifications"
-            "battery"
-            "volume"
-            "brightness"
-            "control-center"
+          ];
+          center = [
+            "group:g2"
+            "bar"
+          ];
+          end = [
+            "group:g3"
+            "group:g5"
+            "bluetooth"
+            "group:g4"
+            "media"
+            "group:g1"
+          ];
+          capsule_group = [
+            {
+              id = "g1";
+              members = [
+                "wallpaper"
+                "session"
+              ];
+              enabled = true;
+              accordion = false;
+              accordion_direction = "end";
+              fill = "surface_container";
+              opacity = 1.0;
+              padding = 6.0;
+            }
+            {
+              id = "g2";
+              members = [
+                "date"
+                "spacer_2"
+                "clock"
+              ];
+              enabled = true;
+              accordion = false;
+              accordion_direction = "end";
+              fill = "surface_container";
+              opacity = 1.0;
+              padding = 6.0;
+            }
+            {
+              id = "g3";
+              members = [
+                "sysmon"
+                "temp"
+              ];
+              enabled = true;
+              accordion = false;
+              accordion_direction = "end";
+              fill = "surface_container";
+              opacity = 1.0;
+              padding = 6.0;
+            }
+            {
+              id = "g4";
+              members = [
+                "volume"
+                "battery"
+                "brightness"
+              ];
+              enabled = true;
+              accordion = false;
+              accordion_direction = "end";
+              fill = "surface_container";
+              opacity = 1.0;
+              padding = 6.0;
+            }
+            {
+              id = "g5";
+              members = [ "network" ];
+              enabled = true;
+              accordion = false;
+              accordion_direction = "end";
+              fill = "surface_container";
+              opacity = 1.0;
+              padding = 6.0;
+            }
           ];
         };
       };
@@ -68,7 +127,7 @@
       wallpaper.directory = "${config.home.homeDirectory}/Pictures/Wallpapers";
 
       dock = {
-        enabled = true;
+        enabled = false;
         position = "bottom";
         auto_hide = true;
         active_monitor_only = true;
