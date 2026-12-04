@@ -67,7 +67,7 @@
       wallpaper.directory = "${config.home.homeDirectory}/Pictures/Wallpapers";
 
       dock = {
-        enabled = true;
+        enabled = false;
         position = "bottom";
         auto_hide = true;
         active_monitor_only = true;
