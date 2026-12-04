@@ -26,9 +26,10 @@
         default.enabled = false;
         widgets = {
           enabled = true;
-          position = "left";
+          position = "bottom";
           compositor_blur = true;
           thickness = 24;
+          background_opacity = 0.2;
           margin_edge = 4;
           margin_ends = 20;
           capsule = true;
@@ -60,7 +61,7 @@
               accordion = false;
               accordion_direction = "end";
               fill = "surface_container";
-              opacity = 1.0;
+              opacity = 0.5;
               padding = 6.0;
             }
             {
@@ -74,7 +75,7 @@
               accordion = false;
               accordion_direction = "end";
               fill = "surface_container";
-              opacity = 1.0;
+              opacity = 0.5;
               padding = 6.0;
             }
             {
@@ -87,7 +88,7 @@
               accordion = false;
               accordion_direction = "end";
               fill = "surface_container";
-              opacity = 1.0;
+              opacity = 0.5;
               padding = 6.0;
             }
             {
@@ -101,7 +102,7 @@
               accordion = false;
               accordion_direction = "end";
               fill = "surface_container";
-              opacity = 1.0;
+              opacity = 0.5;
               padding = 6.0;
             }
             {
@@ -111,7 +112,7 @@
               accordion = false;
               accordion_direction = "end";
               fill = "surface_container";
-              opacity = 1.0;
+              opacity = 0.5;
               padding = 6.0;
             }
           ];
