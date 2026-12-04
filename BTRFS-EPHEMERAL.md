@@ -1,39 +1,30 @@
-# Optional Btrfs ephemeral root
+# Btrfs 一時ルート（任意機能）
 
-This is an experimental variant for a **new NixOS installation**, not for
-turning the currently running installation ephemeral. Follow
-[INSTALLATION.md](./INSTALLATION.md) and keep the original system and backups
-intact until the new system is verified. The setup can copy `/home` and save an
-old `/etc/nixos`, but it deliberately does not migrate the rest of the old
-operating system. The initrd and NixOS configuration have been evaluated and
-built, but boot-time deletion and replacement have not been tested on a real
-disk.
+これは**新規 NixOS インストール向け**の実験的な構成です。現在起動しているインストール環境を一時ルート化するためのものではありません。
+[INSTALLATION.md](./INSTALLATION.md) の手順に従い、新しいシステムの動作を確認するまでは、元のシステムとバックアップをそのまま残してください。
 
-The root subvolume is replaced from `@root-blank` at every boot. The mode
-requires all listed subvolumes on the same Btrfs filesystem:
+セットアップでは `/home` のコピーと、既存の `/etc/nixos` の保存を行えます。ただし、古い OS の残りのデータは意図的に移行しません。initrd と NixOS 設定の評価・ビルドは確認済みですが、実ディスク上での起動時の削除・置き換えは未検証です。
 
-| Subvolume | Mount point | Purpose |
+起動するたびに、ルートサブボリュームを `@root-blank` の内容から作り直します。この方式では、以下のすべてのサブボリュームが同一の Btrfs ファイルシステム上に存在する必要があります。
+
+| サブボリューム | マウント先 | 用途 |
 |---|---|---|
-| `@root` | `/` | Recreated at each boot |
-| `@root-blank` | Not mounted directly | Read-only baseline for recreating `/` |
-| `@home` | `/home` | User data |
-| `@nix` | `/nix` | Nix store; required during boot |
-| `@log` | `/var/log` | Logs |
-| `@persist` | `/persist` | Persistent system state and `/etc/nixos` |
-| `@snapshots` | `/.snapshots` | Snapshot storage location only |
+| `@root` | `/` | 起動のたびに作り直すルート |
+| `@root-blank` | 直接はマウントしない | `/` の再作成に使う読み取り専用の基準 |
+| `@home` | `/home` | ユーザーデータ |
+| `@nix` | `/nix` | 起動時にも必要な Nix ストア |
+| `@log` | `/var/log` | ログ |
+| `@persist` | `/persist` | 永続化するシステム状態と `/etc/nixos` |
+| `@snapshots` | `/.snapshots` | スナップショット保存先のみ |
 
-`@snapshots` does not enable scheduled snapshots or rollback. The reset is not
-a backup, and data not explicitly persisted is removed from `/` at reboot.
-The configuration marks `/nix` and `/persist` as `neededForBoot`.
+`@snapshots` を作成しても、定期スナップショットやロールバックが有効になるわけではありません。起動時リセットはバックアップではありません。明示的に永続化していない `/` 以下のデータは、再起動時に削除されます。
+設定では `/nix` と `/persist` を `neededForBoot` に指定しています。
 
-## Automatic setup
+## 自動セットアップ
 
-Subvolume creation and mounting can be handled by `make setup` or separately by
-`make btrfs-setup`. These commands **do not partition or format disks**. Prepare an
-existing Btrfs filesystem and an existing FAT EFI System Partition first. Run from
-a temporary checkout in the installer environment, not from a path that will be
-covered by the new mounts. If GNU Make is unavailable, run
-`./scripts/btrfs_setup.py` directly:
+サブボリュームの作成とマウントは、`make setup` または単独の `make btrfs-setup` で実行できます。これらのコマンドは**ディスクのパーティション作成やフォーマットを行いません**。あらかじめ既存の Btrfs ファイルシステムと FAT 形式の EFI System Partition を用意してください。
+
+新しいマウントによって覆われる場所ではなく、インストーラー環境の一時的なチェックアウトから実行してください。GNU Make がない場合は `./scripts/btrfs_setup.py` を直接実行します。
 
 ```sh
 git clone https://github.com/roe680/my-nixos.git /root/my-nixos
@@ -41,39 +32,29 @@ cd /root/my-nixos
 make btrfs-setup
 ```
 
-The command asks for the existing Btrfs partition, EFI partition, installation
-root, and optional mounted old Linux root. It creates the seven subvolumes
-above, marks `@root-blank` read-only, mounts them under `/mnt/target`, copies
-`/home` to `@home`, and saves an existing `/etc/nixos` as
-`/mnt/target/persist/etc/nixos-migration-backup`. The original source is not
-modified. Old `/nix`, logs, `/var/lib`, credentials, and other OS state are not
-copied. It also copies the current repository to
-`/mnt/target/persist/etc/nixos`.
+コマンドでは、既存の Btrfs パーティション、EFI パーティション、インストール先ルート、任意のマウント済み旧 Linux ルートを指定します。上記の 7 つのサブボリュームを作成し、`@root-blank` を読み取り専用に設定して、各サブボリュームを `/mnt/target` 以下へマウントします。`/home` を `@home` にコピーし、既存の `/etc/nixos` を
+`/mnt/target/persist/etc/nixos-migration-backup` に保存します。コピー元は変更しません。
 
-Alternatively, `make setup` can perform the same storage setup during
-the normal settings wizard. Choose `ephemeralRoot = true`, then confirm its
-automatic Btrfs setup prompt. That flow also generates the machine settings
-and, if selected, the detected hardware configuration.
+古い `/nix`、ログ、`/var/lib`、認証情報など、その他の OS 状態はコピーしません。また、現在のリポジトリを `/mnt/target/persist/etc/nixos` にコピーします。
 
-If you ran `./scripts/btrfs_setup.py` separately, continue in the persistent checkout:
+通常の設定ウィザード中に `make setup` を実行しても、同じストレージ設定を行えます。`ephemeralRoot = true` を選択し、自動 Btrfs セットアップの確認に同意してください。このフローでは、マシン設定と、選択した場合は検出済みハードウェア設定も生成します。
+
+`./scripts/btrfs_setup.py` を個別に実行した場合は、永続領域にコピーされたリポジトリへ移動して続行します。
 
 ```sh
 cd /mnt/target/persist/etc/nixos
 make setup
 ```
 
-Choose `ephemeralRoot = true` and decline automatic subvolume creation because
-the volumes are already mounted. If generating hardware configuration, use
-`/mnt/target` as the mounted installation root.
-For NixOS installer environments where flakes are disabled, enable them for
-the current shell:
+`ephemeralRoot = true` を選び、サブボリュームは既にマウント済みなので自動作成を拒否してください。ハードウェア設定を生成する場合は、マウントしたインストール先ルートとして `/mnt/target` を指定します。
+
+flake が無効になっている NixOS インストーラー環境では、現在のシェルで次を実行して有効にします。
 
 ```sh
 export NIX_CONFIG="experimental-features = nix-command flakes"
 ```
 
-Review the hostname and user selected in setup, then evaluate without building
-the full system before installing:
+セットアップで選んだホスト名とユーザー名を確認し、インストール前にシステム全体をビルドせず評価します。
 
 ```sh
 HOST=nixos
@@ -84,14 +65,11 @@ nixos-enter --root /mnt/target -c "passwd ${USERNAME}"
 nixos-enter --root /mnt/target -c 'if [ ! -e /persist/etc/shadow ]; then install -D -m 0600 /etc/shadow /persist/etc/shadow; fi'
 ```
 
-Before installing, inspect the dry-build output. If a `linux-...` derivation is listed under “will be built,” check cache configuration and availability instead of starting the install. `dry-build` does not build the system; `nixos-install` performs the actual build. The `accept-flake-config` option permits the flake's cache settings without an interactive prompt.
+インストール前に dry-build の出力を確認してください。「will be built」に `linux-...` の derivation が表示された場合は、インストールを開始せず、キャッシュの設定と利用可能性を確認してください。`dry-build` はシステムをビルドしません。実際のビルドは `nixos-install` が行います。`accept-flake-config` オプションは、対話的な確認なしで flake のキャッシュ設定を許可します。
 
-The last command copies the new user's password hash into `@persist`; without
-it, the first root reset would remove `/etc/shadow` and the password would not
-survive. It deliberately does not overwrite an existing persistent shadow
-file. Keep the actual data under `@persist` out of the repository.
+最後のコマンドは、新しいユーザーのパスワードハッシュを `@persist` にコピーします。これを行わないと、最初のルートリセットで `/etc/shadow` が削除され、パスワードが維持されません。既に永続化された shadow ファイルがある場合は上書きしません。実際のデータが入った `@persist` の内容をリポジトリへ追加しないでください。
 
-After confirming the mount layout and install target:
+マウント構成とインストール先を確認したら、次を実行します。
 
 ```sh
 sync
@@ -99,9 +77,9 @@ umount -R /mnt
 reboot
 ```
 
-## Verify after first boot
+## 初回起動後の確認
 
-Check that each mount uses its intended subvolume:
+各マウントが意図したサブボリュームを使用しているか確認します。
 
 ```sh
 findmnt -T /
@@ -109,17 +87,14 @@ findmnt /home /nix /persist /var/log /.snapshots
 systemctl --failed
 ```
 
-Only on a disposable test installation, create an unpersisted file such as
-`sudo touch /root-reset-test`, reboot, and verify that it disappears while
-home-directory data remains. Do not perform this test on a system containing
-data you need.
+削除しても問題のない使い捨てテスト環境でのみ、`sudo touch /root-reset-test` のように永続化されないファイルを作成して再起動し、そのファイルが消え、ホームディレクトリのデータが残ることを確認してください。必要なデータがあるシステムでは、このテストを実行しないでください。
 
-In a disposable VM, also change the user's password with `passwd`, run
-`nixos-rebuild switch --flake /etc/nixos#<hostname> --no-reexec --option accept-flake-config true`, reboot, and verify that
-the new password still works. This password-change/rebuild cycle has not yet
-been VM-tested.
+使い捨て VM では、ユーザーのパスワードを `passwd` で変更し、次を実行して再起動した後、新しいパスワードでログインできることも確認してください。
 
-The persistent paths include `/var/lib`, `/etc/nixos`, `/etc/ssh`,
-`/etc/NetworkManager/system-connections`, `/etc/machine-id`, and `/etc/shadow`.
-The configuration also requires `/persist` and `/nix` early in boot. Review
-`impermanence.nix` before changing the persisted paths.
+```sh
+nixos-rebuild switch --flake /etc/nixos#<hostname> --no-reexec --option accept-flake-config true
+```
+
+このパスワード変更・再ビルドの一連のテストは、まだ VM 上で検証されていません。
+
+永続化対象のパスには `/var/lib`、`/etc/nixos`、`/etc/ssh`、`/etc/NetworkManager/system-connections`、`/etc/machine-id`、`/etc/shadow` が含まれます。また、起動の早い段階で `/persist` と `/nix` が必要です。永続化対象のパスを変更する場合は、`impermanence.nix` を確認してください。
