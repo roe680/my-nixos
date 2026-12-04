@@ -9,6 +9,7 @@
 
 let
   hardwareProfile = machineSettings.hardwareProfile or "generic";
+  isX86_64 = pkgs.stdenv.hostPlatform.isx86_64;
   isUx3405ca = hardwareProfile == "ux3405ca";
   toggleTouchpad = pkgs.writeShellScript "toggle-touchpad" ''
     for dev in /sys/class/input/input*; do
@@ -34,6 +35,14 @@ in
   boot = {
     supportedFilesystems = [ "ntfs" ];
     kernelModules = [ "cdc_acm" ];
+    kernel.sysctl = lib.optionalAttrs isX86_64 {
+      "net.core.netdev_max_backlog" = 4096;
+      "vm.dirty_background_ratio" = 3;
+      "vm.dirty_ratio" = 10;
+      "vm.page-cluster" = 1;
+      "vm.swappiness" = 100;
+      "vm.vfs_cache_pressure" = 50;
+    };
   }
   // lib.optionalAttrs isUx3405ca {
     initrd.kernelModules = [
@@ -76,8 +85,9 @@ in
 
   services = {
     power-profiles-daemon.enable = true;
-    scx-loader = {
+    scx-loader = lib.mkIf isX86_64 {
       enable = true;
+      schedsPackages = [ pkgs.scx.rustscheds ];
       config.default_sched = "scx_bpfland";
     };
     udev = {
@@ -94,8 +104,16 @@ in
           ACTION=="remove", SUBSYSTEM=="usb", ENV{PRODUCT}=="56e/140/*", RUN+="${toggleTouchpad} 0"
         ''}
 
-        # Use kyber for NVMe devices.
-        ACTION=="add|change", KERNEL=="nvme*", ATTR{queue/scheduler}="kyber"
+        # Use schedulers matched to the storage device type.
+        ACTION=="add|change", KERNEL=="sd[a-z]*", ATTR{queue/rotational}=="1", ATTR{queue/scheduler}="bfq"
+        ACTION=="add|change", KERNEL=="sd[a-z]*|mmcblk[0-9]*", ATTR{queue/rotational}=="0", ATTR{queue/scheduler}="mq-deadline"
+        ACTION=="add|change", KERNEL=="nvme[0-9]*", ATTR{queue/rotational}=="0", ATTR{queue/scheduler}="kyber"
+
+        # Bound dirty-page writeback on removable and slower external storage.
+        ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", ATTR{removable}=="1", ATTR{bdi/strict_limit}="1", ATTR{bdi/max_bytes}="268435456"
+        ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="sd[a-z]*", ATTR{queue/rotational}=="1", ATTR{bdi/strict_limit}="1", ATTR{bdi/max_bytes}="268435456"
+        ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="mmcblk[0-9]*", ATTR{bdi/strict_limit}="1", ATTR{bdi/max_bytes}="268435456"
+        ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", ENV{ID_BUS}=="usb", ATTR{bdi/strict_limit}="1", ATTR{bdi/max_bytes}="16777216"
 
         # Arduino and USB serial devices.
         SUBSYSTEM=="tty", ATTRS{idVendor}=="2341", ATTRS{idProduct}=="0010", MODE="0660", GROUP="dialout", TAG+="uaccess", SYMLINK+="arduino_mega"
