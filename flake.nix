@@ -5,6 +5,7 @@
     nix-gaming.url = "github:fufexan/nix-gaming";
     niri.url = "github:sodiboo/niri-flake";
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
+    chaotic.url = "github:chaotic-cx/nyx/nyxpkgs-unstable";
     microchip = {
       url = "github:cormacc/nix-microchip";
       inputs.nixpkgs.follows = "nixpkgs-unstable";
@@ -44,10 +45,6 @@
     };
     quickshell = {
       url = "github:outfoxxed/quickshell";
-      inputs.nixpkgs.follows = "nixpkgs-unstable";
-    };
-    noctalia = {
-      url = "github:noctalia-dev/noctalia";
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
     zjstatus = {
@@ -118,7 +115,6 @@
               useGlobalPkgs = true;
               sharedModules = [
                 inputs.niri.homeModules.niri
-                inputs.noctalia.homeModules.default
               ];
               useUserPackages = true;
               extraSpecialArgs = {
@@ -129,6 +125,9 @@
           }
           agenix.nixosModules.default
           inputs.nix-hazkey.nixosModules.hazkey
+        ]
+        ++ nixpkgs-unstable.lib.optionals (system == "x86_64-linux") [
+          inputs.chaotic.nixosModules.default
         ];
       };
     };
