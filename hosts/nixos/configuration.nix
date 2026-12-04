@@ -7,6 +7,9 @@
   username,
   ...
 }:
+let
+  secureBoot = machineSettings.secureBoot or false;
+in
 {
   security.polkit = {
     enablePkexecWrapper = true;
@@ -60,7 +63,7 @@
   networking.hostName = hostname;
   boot.loader = {
     systemd-boot = {
-      enable = lib.mkForce false;
+      enable = lib.mkForce (!secureBoot);
       edk2-uefi-shell.enable = true;
       windows = lib.optionalAttrs ((machineSettings.windowsEfiDeviceHandle or null) != null) {
         "windows" = {
@@ -75,10 +78,10 @@
     efi.canTouchEfiVariables = true;
   };
   boot.lanzaboote = {
-    enable = true;
+    enable = secureBoot;
     pkiBundle = "/var/lib/sbctl";
   };
-  environment.systemPackages = [ pkgs.sbctl ];
+  environment.systemPackages = lib.optionals secureBoot [ pkgs.sbctl ];
   users.users.${username} = {
     isNormalUser = true;
     extraGroups = [
