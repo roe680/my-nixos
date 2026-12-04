@@ -1,26 +1,19 @@
-# NixOS configuration
+# NixOS 設定
 
-Personal NixOS and Home Manager configuration for `x86_64-linux`, with reusable
-Home Manager modules and project templates.
+再利用可能な Home Manager モジュールとプロジェクトテンプレートを含む、`x86_64-linux` 向けの個人用 NixOS / Home Manager 設定です。
 
-## Highlights
+## 主な機能
 
-- Declarative desktop, development, gaming, audio, and hardware configuration.
-- Optional Btrfs ephemeral root for fresh installations.
-- A DMMGamePlayer URI handler for an already-installed Steam/Proton setup.
-- A helper that converts speaker tuning data from a locally mounted Windows
-  installation into an EasyEffects preset.
+- デスクトップ、開発環境、ゲーム、オーディオ、ハードウェアの宣言的な設定。
+- 新規インストール向けの、任意で有効化できる Btrfs 一時ルート。
+- 既に Steam / Proton 環境へインストールされている DMMGamePlayer 用 URI ハンドラー。
+- ローカルにマウントした Windows インストールからスピーカー調整データを読み取り、EasyEffects プリセットへ変換する補助ツール。
 
-The DMM helper does not include or install DMMGamePlayer. It locates a running
-instance, reads its Wine environment from `/proc`, and forwards the URI through
-Steam Linux Runtime.
+DMM 用ヘルパーは DMMGamePlayer 自体を同梱・インストールしません。起動中のプロセスを検出し、`/proc` から Wine 環境を読み取り、Steam Linux Runtime 経由で URI を転送します。
 
-The speaker helper does not include Windows drivers or tuning data. It invokes
-the pinned upstream
+スピーカー用ヘルパーは Windows ドライバーや調整データを同梱しません。マウント済みの Windows インストールにあるファイルを対象に、固定したバージョンの
 [`speaker-tuning-to-easyeffects`](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects)
-converter against files on the user's Windows installation. For a non-NixOS
-workflow, use that project's standalone `dolby_to_easyeffects.py` script and
-install its Python dependencies separately:
+変換ツールを実行します。NixOS 以外で使う場合は、同プロジェクトの単独実行用 `dolby_to_easyeffects.py` を使い、Python の依存関係を別途インストールしてください。
 
 ```sh
 python3 -m venv .venv
@@ -32,13 +25,12 @@ python speaker-tuning-to-easyeffects/dolby_to_easyeffects.py \
   --windows /mnt/windows/Windows --autoload
 ```
 
-Check the upstream project for current dependencies and usage before running it.
+実行前に、上流プロジェクトで最新の依存関係と使い方を確認してください。
 
-## Reusable Home Manager modules
+## 再利用可能な Home Manager モジュール
 
-The flake exports `homeManagerModules.dmmgameplayer` and
-`homeManagerModules.speaker-tuning`. Add this repository as a flake input and
-import either module in the target user's Home Manager configuration:
+この flake は `homeManagerModules.dmmgameplayer` と
+`homeManagerModules.speaker-tuning` を公開しています。このリポジトリを flake input として追加し、対象ユーザーの Home Manager 設定でモジュールを読み込んでください。
 
 ```nix
 {
@@ -47,7 +39,7 @@ import either module in the target user's Home Manager configuration:
 ```
 
 ```nix
-# In the NixOS flake's outputs:
+# NixOS flake の outputs 内
 home-manager.users.alice = {
   imports = [
     inputs.my-nixos.homeManagerModules.dmmgameplayer
@@ -58,40 +50,28 @@ home-manager.users.alice = {
 };
 ```
 
-The speaker module's `windowsRoot` option can point to the mounted Windows
-directory. With no arguments, `speaker-tuning-setup` uses that directory and
-enables EasyEffects autoload; arguments are passed through to the upstream
-converter.
+スピーカーモジュールの `windowsRoot` オプションには、マウントした Windows ディレクトリを指定できます。引数なしで `speaker-tuning-setup` を実行すると、このディレクトリを使用して EasyEffects の自動読み込みを有効にします。引数を指定した場合は、上流の変換ツールへそのまま渡します。
 
-## Repository layout
+## リポジトリ構成
 
-| Path | Purpose |
+| パス | 役割 |
 |---|---|
-| `modules/` | Reusable NixOS and Home Manager modules |
-| `users/roe/home/` | This user's Home Manager configuration |
-| `hardware/` | Detected hardware configuration and machine-specific hardware modules |
-| `hosts/nixos/` | Host entry point and machine settings |
-| `scripts/` | Setup and standalone helper scripts |
-| `templates/` | Nix development shells and project templates |
-| `INSTALLATION.md` | New-machine installation guide |
-| `BTRFS-EPHEMERAL.md` | Optional ephemeral-root installation |
+| `modules/` | 再利用可能な NixOS / Home Manager モジュール |
+| `users/roe/home/` | このユーザー向けの Home Manager 設定 |
+| `hardware/` | 検出したハードウェア設定と機種固有モジュール |
+| `hosts/nixos/` | ホストのエントリーポイントとマシン設定 |
+| `scripts/` | セットアップおよび単独実行用スクリプト |
+| `templates/` | Nix 開発シェルとプロジェクトテンプレート |
+| `INSTALLATION.md` | 新しいマシンへのインストール手順 |
+| `BTRFS-EPHEMERAL.md` | 任意の一時ルート機能の導入手順 |
 
-The host settings and detected hardware configuration are specific to the
-maintainer's UX3405CA. Review them and run `./scripts/nixos_setup.py` before using
-this flake on another machine; do not reuse its disk identifiers or Windows EFI
-handle.
-The configuration under `users/roe/home/` contains user-specific defaults;
-review it before applying this setup to another account. Reusable settings
-belong under `modules/`, separated into NixOS and Home Manager modules.
+ホスト設定と検出済みハードウェア設定は、メンテナーが使用する UX3405CA 専用です。別のマシンでこの flake を使う場合は内容を確認し、`./scripts/nixos_setup.py` を実行してください。ディスク識別子や Windows EFI ハンドルを流用しないでください。
 
-## Setup and safety
+`users/roe/home/` 以下にはユーザー固有の既定値が含まれます。別のアカウントで適用する場合は確認してください。再利用可能な設定は `modules/` 以下に置き、NixOS 用と Home Manager 用に分けています。
 
-Start with [SETUP.md](./SETUP.md) or the complete
-[installation guide](./INSTALLATION.md). `./scripts/nixos_setup.py` does not partition
-or format disks; it can create ephemeral-root subvolumes on an existing Btrfs
-filesystem. This mode is experimental and intended for fresh installations
-only; its real-disk boot behavior has not been tested.
+## セットアップと安全上の注意
 
-Local Windows driver extracts and generated tuning data must not be committed.
-The directories `speaker-tuning-local/` and `speaker-tuning-output/` are
-ignored by Git. The repository is licensed under the [MIT License](./LICENSE).
+まず [SETUP.md](./SETUP.md)、または完全な
+[インストールガイド](./INSTALLATION.md)を参照してください。`./scripts/nixos_setup.py` はディスクのパーティション作成やフォーマットを行いません。既存の Btrfs ファイルシステム上に一時ルート用サブボリュームを作成することはできます。この機能は実験的で、新規インストールのみを対象としています。実ディスクでの起動動作は未検証です。
+
+ローカルに取り出した Windows ドライバーと生成した調整データをコミットしないでください。`speaker-tuning-local/` と `speaker-tuning-output/` は Git の追跡対象外です。このリポジトリは [MIT License](./LICENSE) で公開しています。
