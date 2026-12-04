@@ -23,6 +23,7 @@
 
       bar = {
         order = [ "default" ];
+        widgets.enabled = false;
         default = {
           position = "left";
           enabled = true;
@@ -67,7 +68,7 @@
       wallpaper.directory = "${config.home.homeDirectory}/Pictures/Wallpapers";
 
       dock = {
-        enabled = false;
+        enabled = true;
         position = "bottom";
         auto_hide = true;
         active_monitor_only = true;
