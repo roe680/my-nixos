@@ -2,27 +2,27 @@
 
 {
   environment.systemPackages = with pkgs; [
-    (wrapOBS {
-      plugins = with obs-studio-plugins; [
-        wlrobs # Wayland画面キャプチャ
-        obs-pipewire-audio-capture
-      ];
-    })
     pavucontrol
     alsa-utils
   ];
-  # 2. カーネルモジュールの設定
+
+  # キャッシュヒットしやすい標準カーネル（または現在の Nixpkgs の既定カーネル）へ戻し、
+  # 7.3.7 系のローカルビルドを回避する
   boot = {
-    extraModulePackages = with config.boot.kernelPackages; [ v4l2loopback ];
+    kernelPackages = pkgs.linuxPackages;
     kernelModules = [ "v4l2loopback" ];
     extraModprobeConfig = ''
       options v4l2loopback exclusive_caps=1 card_label="OBS Virtual Camera"
     '';
   };
-  # 1. OBSのインストールと仮想カメラの有効化
+
   programs.obs-studio = {
     enable = true;
-    enableVirtualCamera = true; # これだけで必要なモジュールが自動設定されます
+    enableVirtualCamera = true;
+    plugins = with pkgs.obs-studio-plugins; [
+      wlrobs # Wayland画面キャプチャ
+      obs-pipewire-audio-capture
+    ];
   };
 
   services.pipewire = {
@@ -39,5 +39,4 @@
   };
 
   security.rtkit.enable = true;
-
 }
