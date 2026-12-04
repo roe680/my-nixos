@@ -11,6 +11,7 @@
         panel = {
           launcher_placement = "floating";
           launcher_position = "center";
+          open_near_click_launcher = false;
           control_center_placement = "attached";
           wallpaper_placement = "attached";
           session_placement = "attached";

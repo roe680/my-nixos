@@ -197,9 +197,10 @@ let
     ]) workspaceNumbers
   );
   sessionStartup = pkgs.writeShellScriptBin "session-startup" ''
+    export TERMINAL="${config.programs.foot.package}/bin/footclient"
     ${pkgs.dbus}/bin/dbus-update-activation-environment --systemd \
       WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE \
-      GTK_IM_MODULE QT_IM_MODULE SDL_IM_MODULE GLFW_IM_MODULE XMODIFIERS
+      GTK_IM_MODULE QT_IM_MODULE SDL_IM_MODULE GLFW_IM_MODULE XMODIFIERS TERMINAL
     if [ "''${1:-}" != "--cosmic" ]; then
       ${pkgs.kdePackages.polkit-kde-agent-1}/libexec/polkit-kde-authentication-agent-1 &
       ${noctalia} &
