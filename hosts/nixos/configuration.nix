@@ -12,6 +12,7 @@
     enablePkexecWrapper = true;
   };
   imports = [
+    inputs.lanzaboote.nixosModules.lanzaboote
     inputs.impermanence.nixosModules.impermanence
     ../../modules/nixos/impermanence.nix
     ../../modules/nixos/google.nix
@@ -59,7 +60,7 @@
   networking.hostName = hostname;
   boot.loader = {
     systemd-boot = {
-      enable = true;
+      enable = lib.mkForce false;
       edk2-uefi-shell.enable = true;
       windows = lib.optionalAttrs ((machineSettings.windowsEfiDeviceHandle or null) != null) {
         "windows" = {
@@ -73,6 +74,11 @@
     timeout = null;
     efi.canTouchEfiVariables = true;
   };
+  boot.lanzaboote = {
+    enable = true;
+    pkiBundle = "/var/lib/sbctl";
+  };
+  environment.systemPackages = [ pkgs.sbctl ];
   users.users.${username} = {
     isNormalUser = true;
     extraGroups = [

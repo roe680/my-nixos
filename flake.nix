@@ -11,6 +11,14 @@
 
     nix-gaming.url = "github:fufexan/nix-gaming";
     niri.url = "github:sodiboo/niri-flake";
+    lanzaboote = {
+      url = "github:nix-community/lanzaboote/v1.2.0";
+      inputs.nixpkgs.follows = "nixpkgs-unstable";
+    };
+    bt-dualboot-sync = {
+      url = "github:Dm1stry/bt-dualboot-sync/c24fb451c120d4cc0675a0d2dd33d0a3a6e9de1a";
+      flake = false;
+    };
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
     chaotic.url = "github:chaotic-cx/nyx/nyxpkgs-unstable";
     microchip = {

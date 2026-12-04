@@ -62,9 +62,27 @@ BIOS画面の名前や項目は機種・ファームウェア版で異なりま�
 
 - **Boot mode: UEFI**。この構成はsystemd-bootを使うため、CSM / Legacy bootは無効にします。
 - **USB bootを許可**し、インストーラーUSBのUEFIエントリーから起動します。
-- **Secure Bootはインストール時に無効**にします。このリポジトリにはSecure Boot用の署名・キー登録設定がなく、公式NixOSインストール媒体も未署名です。鍵を消去・初期化する操作はしないでください。
+- **Secure BootはインストールUSBから起動するときは無効**にします。インストール後は、この構成のLanzaboote設定とsbctlで有効化できます。既存のUEFIキーは消去・初期化しないでください。
 - インストール中はFast Bootを無効にするとUSBやUEFI Shellを選びやすくなります。必要ならセットアップ後に戻せます。
 - Intel VT-x / VT-d（仮想化機能）はVMDとは別物です。VMやIOMMUを使うなら有効のままにします。通常、NixOSインストールのために無効化する必要はありません。
+
+### Secure Bootの有効化
+
+この構成はLanzabooteでNixOSのブートファイルに署名し、鍵は `/var/lib/sbctl` に保存します。UEFIへの登録は手動で行い、鍵や署名鍵をリポジトリへ追加しないでください。
+
+1. WindowsのBitLocker回復キーを確保し、Windowsが現在のUEFI設定で起動することを確認します。Secure Bootの変更でBitLocker回復が必要になる場合があります。
+2. NixOSで `sudo sbctl create-keys` を実行してから、`sudo nixos-rebuild switch --flake .#nixos` を実行します。
+3. `sudo sbctl verify` で署名を確認します。
+4. 機種に合った手順でUEFIをSetup Modeにし、NixOSへ戻って `sudo sbctl enroll-keys --microsoft` を実行します。Windows起動用のMicrosoft証明書を残すため、`--microsoft` を指定します。
+5. UEFIでSecure Bootを有効にして再起動し、`bootctl status` と `sbctl status` で状態を確認します。
+
+UEFIの項目名やSetup Modeへの移行方法は機種・ファームウェア版で異なります。**「Clear All Secure Boot Keys」など、dbxも消去する項目は選ばないでください。**詳細は [LanzabooteのSecure Boot手順](https://github.com/nix-community/lanzaboote/blob/master/docs/getting-started/enable-secure-boot.md)を確認してください。
+
+### Windows/Linux間のBluetoothペアリングキー同期
+
+起動時に `/mnt/windows` がマウントされていれば、Bluetoothサービスの開始前に `bt-dualboot-sync` がWindowsのSYSTEMレジストリを読み、Linux側のBlueZ設定と照合します。Windows領域がマウントできない場合は同期をスキップします。Windows領域には書き込まず、Linux側の設定を更新する前にバックアップします。初回起動では既存のWindowsキーを反映し、以後はWindows側で変更されたキーだけを同期します。
+
+各機器は先にLinuxでペアリングし、その後Windowsでもペアリングしてください。Linux側にBlueZ設定がある機器だけが同期対象です。Classic Bluetooth機器はWindows側で最後にペアリングしないと、機器が古いキーを拒否する場合があります。
 
 ### Intel VMDについて
 
@@ -78,6 +96,12 @@ BIOS画面の名前や項目は機種・ファームウェア版で異なりま�
 ## 3. 公式インストーラーUSBとハードウェア確認
 
 公式NixOS ISOをUSBへ書き込み、UEFIモードで起動します。インストーラーからネットワーク接続できることを確認してください。このflakeはx86_64向けで、flake取得・大きなパッケージのダウンロードにもネットワークが必要です。
+
+### Graphical ISOとMinimal ISO
+
+この手順では、コンソールから操作する **Minimal ISO（64-bit Intel/AMD）を推奨**します（[公式ダウンロード](https://nixos.org/download/)）。Graphical ISOを使っても構いませんが、起動メニューで選ぶデスクトップ環境はインストーラーUSB上の一時的なライブ環境だけに適用され、インストール後のデスクトップ環境は決まりません。Graphical ISOを選んだからといって、そのデスクトップがインストールされるわけではありません。
+
+インストール後のセッションはこのリポジトリの設定で用意します。ライブ環境のデスクトップをインストール先へ追加しないでください。このflakeにはNiri、Hyprland、Wayfire、Mango、COSMICのセッションが設定済みです。利用可能な機能は、この文書末尾の「この構成でできること」を参照してください。
 
 ISOに `make`、`git`、Python、またはパーティション/Btrfsツールがない場合は、必要なものを一時的なシェルで用意できます。
 
@@ -292,3 +316,44 @@ ephemeral rootのマウント確認とリセット試験は [BTRFS-EPHEMERAL.md]
 - [Linux kernel VMD driver](https://github.com/torvalds/linux/blob/master/drivers/pci/controller/vmd.c) — LinuxにはIntel VMDドライバーがある
 - [Microsoft BitLocker recovery overview](https://learn.microsoft.com/en-us/windows/security/operating-system-security/data-protection/bitlocker/recovery-overview) — ファームウェア・ブート状態変化時の回復キー
 - [Microsoft BitLocker operations guide](https://learn.microsoft.com/en-us/windows/security/operating-system-security/data-protection/bitlocker/operations-guide) — BitLockerを無効化して復号する手順
+
+## この構成でできること
+
+この節は、インストール後にこのリポジトリの設定が提供する機能の概要です。機種固有の機能、Windows側の準備が必要な機能、初期設定やアカウント認証が必要な機能は、それぞれの条件も記載しています。
+
+### デスクトップと日常操作
+
+- Waylandセッションとして **Niri、Hyprland、Wayfire、Mango、COSMIC** を用意しています。Niriを中心に、各コンポジター用のキーバインドや起動設定も管理します。
+- **Noctalia Shell** のランチャー、コントロールセンター、壁紙・セッション操作、通知、下部バーのウィジェットを利用できます。ランチャーは画面中央に表示します。スクリーンショット、音量、輝度、メディア操作などもキーバインドから実行できます。
+- **日本語ロケール、東京のタイムゾーン、jp106配列、fcitx5/Hazkey** を設定しています。日本語フォントとCJKフォントも含みます。
+- Foot/footclientとAlacritty、Zellij、Nushellを含むターミナル環境を使えます。Yazi、btop、lazygit、fzf、ripgrepなどのファイル操作・検索・監視ツールも用意しています。端末を必要とするデスクトップエントリーの既定端末はfootclientです。
+- ブラウザー、画像・動画ビューア、GIMP、LibreOffice、Thunderbird、Discord、Obsidian、Blender、VS Code、Zedなどのデスクトップアプリを含みます。Zen Browserを既定ブラウザーに設定しています。
+
+### 開発、仮想化、ゲーム
+
+- Nix flakes、C/C++向けビルドツール、pkg-config、Nix-ldと主要なグラフィックス・音声ライブラリーを設定しています。リポジトリにはRust、C/C++、Zig、Swiftなどの開発用テンプレートもあります。
+- MPLAB X、XC8、Arduino/USBシリアル機器向けのudevルール、probe-rs用ルールを含みます。ASUS UX3405CA以外では、機種固有設定を使わないgenericプロファイルを選んでください。
+- rootless Podman（Docker CLI互換）と、QEMU/KVM・libvirt・virt-managerによる仮想マシンを利用できます。仮想マシンのSecure Boot検証向けにswtpmも設定しています。
+- Steam、Gamescope、Proton/Wine系ツールを利用できます。Steam Remote Play、専用サーバー、ローカルネットワーク転送向けのファイアウォール設定も含みます。
+- Ollamaとゲーム・開発用ツールを設定していますが、Ollamaのモデルや各サービスのアカウントは自動で用意されません。必要なものをインストール・ログインしてください。
+
+### 音声、映像、ハードウェア
+
+- PipeWireでALSA/PulseAudio互換の音声を提供し、EasyEffectsで音声処理を行えます。OBS StudioはWayland画面キャプチャ、PipeWire音声キャプチャ、仮想カメラに対応します。
+- ASUS UX3405CAプロファイルではIntelグラフィックス、NPU、メディア処理、電源管理、機種固有のカーネル設定を有効にします。電源プロファイルとCPUスケジューラーも設定しています。
+- USBマウスレシーバー接続時のタッチパッド制御、キーボードバックライト、輝度やメディアキーの操作を用意しています。これらの一部は対象ASUS機種専用です。
+- ASUSのWindowsドライバー領域がマウントされていれば、`make speaker-tuning-setup` でスピーカー調整データをEasyEffects用に変換できます。元のWindowsドライバーは同梱せず、生成データもリポジトリには保存しません。
+
+### Windows連携、ストレージ、起動
+
+- UEFI上でNixOSとWindowsを起動する設定を用意しています。Windowsが別のEFI System Partitionにある場合は、対象PCで確認したUEFI Shellのハンドルが必要です。
+- `/mnt/windows` が起動時にマウントできる場合、WindowsのBluetoothキーをLinuxのBlueZへ同期します。Linux側のペアリング情報は更新前にバックアップします。
+- DMMGamePlayerのURIハンドラーと、Windows上のASUSスピーカー調整データを扱うヘルパーがあります。DMMGamePlayer自体はインストールせず、Steamで起動済みのプロセスへURIを渡します。
+- 現在のホスト設定はBtrfsの永続ルートです。新規インストール向けの任意機能として、起動時にrootサブボリュームを初期状態へ戻すephemeral rootもありますが、既定では無効です。自動スナップショットやロールバックは設定していません。
+- LanzabooteとsbctlによるSecure Boot署名の構成を含みますが、鍵の作成・UEFIへの登録・ファームウェア側のSecure Boot有効化は手動です。WindowsとのデュアルブートではMicrosoft証明書を含む鍵登録が必要です。
+
+### ネットワーク、認証、運用上の注意
+
+- NetworkManager、SSH、polkit、GNOME Keyring、1Password、rcloneなどを設定しています。SSHのパスワード認証は無効です。rcloneの認証情報、GitHub/Steam/1Passwordのログインはインストール後に個別に設定します。
+- Nixストアの最適化と週次ガベージコレクションを設定しています。Windows共有やクラウドドライブのマウント、EasyEffectsの起動など、セッション開始時に実行する処理もあります。
+- `make setup` はパーティションの作成・フォーマットを行いません。Windows EFIハンドル、UUID、BitLocker、Secure Boot、ephemeral rootなどは実機ごとに確認してください。特にephemeral rootは実ディスク上の起動・リセットが未検証で、バックアップの代わりにはなりません。

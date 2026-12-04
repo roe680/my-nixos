@@ -9,7 +9,7 @@
 {
   xdg.terminal-exec = {
     enable = true;
-    settings.default = [ "foot.desktop" ];
+    settings.default = [ "footclient.desktop" ];
   };
 
   home.sessionVariables.TERMINAL = "footclient";

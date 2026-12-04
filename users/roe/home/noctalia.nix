@@ -9,7 +9,8 @@
         telemetry_enabled = false;
         animation.enabled = true;
         panel = {
-          launcher_placement = "attached";
+          launcher_placement = "floating";
+          launcher_position = "center";
           control_center_placement = "attached";
           wallpaper_placement = "attached";
           session_placement = "attached";
