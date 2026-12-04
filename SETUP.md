@@ -48,8 +48,11 @@ During setup, the `ux3405ca` profile is suggested only when the installer identi
 After confirming the generated configuration, install using the hostname selected during setup:
 
 ```sh
-nixos-install --root /mnt --flake /mnt/etc/nixos#<hostname> --no-root-passwd
+nixos-rebuild dry-build --flake /mnt/etc/nixos#<hostname> --option accept-flake-config true
+nixos-install --root /mnt --flake /mnt/etc/nixos#<hostname> --no-root-passwd --option accept-flake-config true
 ```
+
+Check the dry-build output before installing. If a `linux-...` derivation appears under “will be built,” do not proceed until you have checked the cache configuration and availability. `flake.nix` enables the Chaotic cache for first-time evaluation; `accept-flake-config` allows Nix to use that flake-provided setting without prompting. Include the same option when running `nixos-rebuild switch`.
 
 The configuration disables SSH password authentication. If you need SSH access, provide a public-key file during setup. Set the local login password in the installed system before rebooting:
 

@@ -19,9 +19,11 @@
 
   ```sh
   HOST=nixos
-  nixos-rebuild dry-build --flake ".#${HOST}"
-  nixos-rebuild test --flake ".#${HOST}"
+  nixos-rebuild dry-build --flake ".#${HOST}" --option accept-flake-config true
+  nixos-rebuild test --flake ".#${HOST}" --option accept-flake-config true
   ```
+
+  `dry-build` の出力に `linux-...` が「will be built」として含まれる場合は、switchを始めずキャッシュ設定や取得状況を確認してください。flakeのキャッシュ設定をコマンドごとに許可するため、`--option accept-flake-config true` を付けています。
 
 ## 1. インストール前に決めておく情報
 
@@ -222,12 +224,18 @@ setupは、指定したrootが正確なマウントポイントか確認し、`n
 ```sh
 HOST=nixos
 USERNAME=roe
-nix build --dry-run "/mnt/etc/nixos#nixosConfigurations.${HOST}.config.system.build.toplevel"
-nixos-install --root /mnt --flake "/mnt/etc/nixos#${HOST}" --no-root-passwd
+nixos-rebuild dry-build --flake "/mnt/etc/nixos#${HOST}" --option accept-flake-config true
+nixos-install --root /mnt --flake "/mnt/etc/nixos#${HOST}" --no-root-passwd --option accept-flake-config true
 nixos-enter --root /mnt -c "passwd ${USERNAME}"
 ```
 
-事前にシステム全体をビルドすると、インストーラー側のstore容量を使い、インストール時のダウンロードと重複する可能性があります。`nix build --dry-run` は評価と取得対象の確認に留め、実際のビルドは `nixos-install` に任せます。ephemeral rootのコマンドは [BTRFS-EPHEMERAL.md](./BTRFS-EPHEMERAL.md) を参照してください。
+`dry-build` の出力に `linux-...` が「will be built」として含まれる場合は、インストールを始めずキャッシュ設定や取得状況を確認してください。dry-buildは実ビルドを行わず、実際のビルドは `nixos-install` に任せます。flakeのnixConfigは信頼確認が必要なため、初回を含むコマンドに `--option accept-flake-config true` を付けています。ephemeral rootのコマンドは [BTRFS-EPHEMERAL.md](./BTRFS-EPHEMERAL.md) を参照してください。
+
+インストール後のswitchでも同じflake設定を許可します:
+
+```sh
+sudo nixos-rebuild switch --flake "/etc/nixos#<hostname>" --no-reexec --option accept-flake-config true
+```
 
 Git flakeは未追跡ファイルを入力に含めません。このリポジトリのsetupは既存の追跡済み設定ファイルを更新します。新しいNixモジュールを追加した場合は、そのファイルだけを意図的に `git add <path>` してから評価してください。バックアップや秘密ファイルを含めて `git add .` / `git add -N .` しないでください。
 

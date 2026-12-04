@@ -1,4 +1,11 @@
 {
+  nixConfig = {
+    extra-substituters = [ "https://nyx-cache.chaotic.cx/" ];
+    extra-trusted-public-keys = [
+      "nyx-cache.chaotic.cx:dJxTrgMC3V3cFfyIiBQDQorG6k1LsqurH/srpMSq7qk="
+    ];
+  };
+
   description = "NixOS + Home Manager configuration";
   inputs = {
 

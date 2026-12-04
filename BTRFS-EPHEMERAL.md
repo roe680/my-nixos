@@ -78,11 +78,13 @@ the full system before installing:
 ```sh
 HOST=nixos
 USERNAME=roe
-nix build --dry-run "/mnt/target/persist/etc/nixos#nixosConfigurations.${HOST}.config.system.build.toplevel"
-nixos-install --root /mnt/target --flake "/mnt/target/persist/etc/nixos#${HOST}" --no-root-passwd
+nixos-rebuild dry-build --flake "/mnt/target/persist/etc/nixos#${HOST}" --option accept-flake-config true
+nixos-install --root /mnt/target --flake "/mnt/target/persist/etc/nixos#${HOST}" --no-root-passwd --option accept-flake-config true
 nixos-enter --root /mnt/target -c "passwd ${USERNAME}"
 nixos-enter --root /mnt/target -c 'if [ ! -e /persist/etc/shadow ]; then install -D -m 0600 /etc/shadow /persist/etc/shadow; fi'
 ```
+
+Before installing, inspect the dry-build output. If a `linux-...` derivation is listed under “will be built,” check cache configuration and availability instead of starting the install. `dry-build` does not build the system; `nixos-install` performs the actual build. The `accept-flake-config` option permits the flake's cache settings without an interactive prompt.
 
 The last command copies the new user's password hash into `@persist`; without
 it, the first root reset would remove `/etc/shadow` and the password would not
@@ -113,7 +115,7 @@ home-directory data remains. Do not perform this test on a system containing
 data you need.
 
 In a disposable VM, also change the user's password with `passwd`, run
-`nixos-rebuild switch --flake /etc/nixos#<hostname>`, reboot, and verify that
+`nixos-rebuild switch --flake /etc/nixos#<hostname> --no-reexec --option accept-flake-config true`, reboot, and verify that
 the new password still works. This password-change/rebuild cycle has not yet
 been VM-tested.
 
