@@ -6,10 +6,8 @@
     alsa-utils
   ];
 
-  # キャッシュヒットしやすい標準カーネル（または現在の Nixpkgs の既定カーネル）へ戻し、
-  # 7.3.7 系のローカルビルドを回避する
+  # boot.kernelPackages は core.nix 側の定義と重複するため削除
   boot = {
-    kernelPackages = pkgs.linuxPackages;
     kernelModules = [ "v4l2loopback" ];
     extraModprobeConfig = ''
       options v4l2loopback exclusive_caps=1 card_label="OBS Virtual Camera"
