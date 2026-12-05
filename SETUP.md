@@ -7,12 +7,12 @@ For the complete from-scratch installer procedure, including firmware, disk layo
 - NixOS hostname and login name
 - UX3405CA-specific profile (only suggested on an exact DMI model match) or generic profile
 - Optional Btrfs root reset on every boot (off by default)
-- Optional Windows filesystem UUID/mount path, and an independent EFI device handle for Windows on a separate ESP
+- Windows dual-boot integration toggle (`windowsDualBoot = true/false`); when enabled, optional NTFS mount details and a separate-ESP EFI handle
 - Optional rclone remotes and directories under the home directory
 - Optional SSH public key for passwordless remote login
 - Optionally, a generated `hardware-configuration.nix` from an already-mounted installation target and a `facter.json` report from the live machine
 
-It does **not** partition or format disks. For an ephemeral Btrfs install,
+When `windowsDualBoot = false`, the Windows boot entry, NTFS automount, Bluetooth-key synchronization, and Windows speaker-tuning helper are disabled. Set it to `true` only on a Windows/NixOS dual-boot machine.\n\nIt does **not** partition or format disks. For an ephemeral Btrfs install,
 `./scripts/nixos_setup.py` can create the required subvolumes and mounts after you select
 the existing Btrfs and EFI partitions. It can copy `/home` into `@home` and
 preserve an old `/etc/nixos` under `@persist/etc/nixos-migration-backup`; source
