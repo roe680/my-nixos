@@ -47,6 +47,8 @@ class ConfigManagerTests(unittest.TestCase):
             config_manager.insert_flake_input(flake, "nixpkgs", "github:owner/repo")
         with self.assertRaises(ValueError):
             config_manager.insert_flake_input(flake, "bad.name", "github:owner/repo")
+        with self.assertRaises(ValueError):
+            config_manager.insert_flake_input(flake, "new-input", "")
 
     def test_docs_audit_reports_missing_required_topics(self):
         with tempfile.TemporaryDirectory() as temporary:
