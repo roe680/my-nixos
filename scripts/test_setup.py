@@ -44,7 +44,7 @@ class SetupTests(unittest.TestCase):
         with (
             patch("nixos_setup.prompt_validated", side_effect=["new-host", "roe", "generic"]),
             patch("nixos_setup.detect_hardware_profile", return_value="generic"),
-            patch("nixos_setup.prompt_yes_no", side_effect=[False, True]),
+            patch("nixos_setup.prompt_yes_no", side_effect=[False, False, True]),
             patch("builtins.input", side_effect=["", "", "HD0b", "0"]),
         ):
             settings = collect_settings()
@@ -57,7 +57,7 @@ class SetupTests(unittest.TestCase):
         with (
             patch("nixos_setup.prompt_validated", side_effect=["new-host", "roe", "generic"]),
             patch("nixos_setup.detect_hardware_profile", return_value="generic"),
-            patch("nixos_setup.prompt_yes_no", side_effect=[False, False]),
+            patch("nixos_setup.prompt_yes_no", side_effect=[False, False, False]),
             patch("builtins.input", side_effect=["", "0"]),
         ):
             settings = collect_settings()
@@ -76,6 +76,7 @@ class SetupTests(unittest.TestCase):
                 "username": "roe",
                 "hardwareProfile": "ux3405ca",
                 "ephemeralRoot": False,
+                "secureBoot": True,
                 "windowsDualBoot": True,
                 "windows": {"uuid": "ABCD1234", "mountPoint": "/mnt/windows"},
                 "windowsEfiDeviceHandle": None,
@@ -87,6 +88,7 @@ class SetupTests(unittest.TestCase):
         self.assertIn('hostname = "new-host";', rendered)
         self.assertIn('hardwareProfile = "ux3405ca";', rendered)
         self.assertIn("ephemeralRoot = false;", rendered)
+        self.assertIn("secureBoot = true;", rendered)
         self.assertIn("windowsDualBoot = true;", rendered)
         self.assertIn('mountPoint = "/mnt/windows";', rendered)
         self.assertIn('{ remote = "drive:"; path = "cloud/drive"; }', rendered)
@@ -100,6 +102,7 @@ class SetupTests(unittest.TestCase):
                 "username": "roe",
                 "hardwareProfile": "ux3405ca",
                 "ephemeralRoot": True,
+                "secureBoot": False,
                 "windowsDualBoot": False,
                 "windows": None,
                 "windowsEfiDeviceHandle": None,
@@ -109,6 +112,7 @@ class SetupTests(unittest.TestCase):
         )
 
         self.assertIn("ephemeralRoot = true;", rendered)
+        self.assertIn("secureBoot = false;", rendered)
         self.assertIn("windowsDualBoot = false;", rendered)
 
     def test_mount_paths_must_stay_in_their_allowed_roots(self):
