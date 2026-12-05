@@ -7,7 +7,10 @@
 
   # Filled by `make setup` for the local machine.
   windowsDualBoot = true;
-  windows = null;
+  windows = {
+    uuid = "967E89EF7E89C907";
+    mountPoint = "/mnt/windows";
+  };
   windowsEfiDeviceHandle = "HD0b";
   rcloneMounts = null;
   sshAuthorizedKeys = [ ];
