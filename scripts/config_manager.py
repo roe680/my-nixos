@@ -7,14 +7,12 @@ from __future__ import annotations
 
 import curses
 import json
-import os
 import shutil
 import subprocess
 import sys
 import tempfile
 from datetime import datetime
 from pathlib import Path
-from typing import Callable
 
 ROOT = Path(__file__).resolve().parents[1]
 SETTINGS_FILE = ROOT / "hosts/nixos/machine-settings.nix"
@@ -60,8 +58,8 @@ def load_settings() -> dict:
     settings.setdefault("windowsDualBoot", False)
     settings.setdefault("windows", None)
     settings.setdefault("windowsEfiDeviceHandle", None)
-    settings.setdefault("rcloneMounts", [])
-    settings.setdefault("sshAuthorizedKeys", [])
+    settings["rcloneMounts"] = settings.get("rcloneMounts") or []
+    settings["sshAuthorizedKeys"] = settings.get("sshAuthorizedKeys") or []
     return settings
 
 
@@ -282,15 +280,20 @@ def update_inputs(ui: UI):
         ui.message("No inputs selected", "flake.lock was not changed.")
         return
     names = [inputs[index] for index in selected]
-    if ui.choose("Update selected inputs?\n" + "\n".join(names), ["Update", "Cancel"]) != 0:
+    if ui.choose("Update selected inputs?\\n" + "\\n".join(names), ["Update", "Cancel"]) != 0:
         return
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+    backup = LOCK_FILE.with_name(f"flake.lock.backup-{stamp}")
+    shutil.copy2(LOCK_FILE, backup)
     for name in names:
         status = run_command(["nix", "flake", "lock", "--update-input", name])
         if status:
-            ui.message("Update stopped", f"Updating {name} failed (exit {status}).\nEarlier selected inputs may already have been updated.")
+            shutil.copy2(backup, LOCK_FILE)
+            ui.message("Update rolled back",
+                       f"Updating {name} failed (exit {status}).\\nflake.lock was restored from {backup.name}.")
             return
     ui.message("Flake inputs updated", "Updated: " + ", ".join(names) +
-               "\nReview flake.lock with git diff before rebuilding.")
+               f"\\nBackup: {backup.name}\\nReview flake.lock with git diff before rebuilding.")
 
 
 def validate(ui: UI):
