@@ -73,6 +73,12 @@ def validate_mount_point(value):
     return value.rstrip("/")
 
 
+def remove_windows_mount(config_text, mount_point="/mnt/windows"):
+    pattern = re.compile(
+        r'(?ms)^    "' + re.escape(mount_point) + r'" = \\{\\n.*?^    \\};\\n'
+    )
+    return pattern.sub("", config_text, count=1)
+
 def validate_windows_handle(value):
     if value and not re.fullmatch(r"[A-Za-z0-9]+", value):
         raise ValueError("The EFI device handle may contain only letters and numbers.")
@@ -270,7 +276,7 @@ def render_settings(settings):
     return "\n".join(lines)
 
 
-def generate_hardware_config(target_root):
+def generate_hardware_config(target_root, windows_mount_point="/mnt/windows"):
     target_root = Path(target_root).expanduser().resolve()
     if target_root == Path("/"):
         raise ValueError("Refusing to regenerate hardware configuration from the running root.")
@@ -323,6 +329,12 @@ def generate_hardware_config(target_root):
         )
         if not generated.is_file():
             raise RuntimeError("nixos-generate-config did not create hardware-configuration.nix.")
+
+        generated_text = generated.read_text(encoding="utf-8")
+        generated.write_text(
+            remove_windows_mount(generated_text, windows_mount_point),
+            encoding="utf-8",
+        )
 
         subprocess.run(
             command_prefix + [nix, "run", "nixpkgs#nixos-facter", "--", "-o", str(facter_report)],
@@ -407,7 +419,10 @@ def main():
         hardware_target = (
             input(f"Target root mount path [{default_target}]: ").strip() or default_target
         )
-        generate_hardware_config(hardware_target)
+        windows_mount_point = (
+            settings["windows"]["mountPoint"] if settings["windows"] is not None else "/mnt/windows"
+        )
+        generate_hardware_config(hardware_target, windows_mount_point)
 
     if target_root is not None:
         copy_repository_to_persist(target_root)
