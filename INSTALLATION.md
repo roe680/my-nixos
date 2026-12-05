@@ -15,15 +15,15 @@
 
 - リポジトリの既定値は `ephemeralRoot = false` で、通常ルートは永続します。起動時リセットを有効にする構成は別途Btrfsサブボリュームを必要とし、条件が揃わない構成は評価時に拒否されます。既存インストールで有効化しないでください。
 - 起動時リセットはNix評価とinitrdのビルドまで確認済みですが、実ディスクからの起動・リセットはまだ実機テストしていません。初回の実験はVMまたは消去してよい別ディスクで行い、通常使用中のOSや唯一のWindows環境では試さないでください。手順は [BTRFS-EPHEMERAL.md](./BTRFS-EPHEMERAL.md) を参照してください。
-- 既存インストールで設定全体を確認するなら、リポジトリで次を実行します（`HOST` は `./scripts/nixos_setup.py` で選んだhostname）。ディスク操作はしませんが、`test` は実行中のシステム設定を一時的に切り替えます。
+- 既存インストールで確認する場合、まず `dry-build` を実行します。これはディスクや稼働中のシステムを変更しません。`test` は設定を実行中のシステムへ一時的に反映するため、デスクトップ・ネットワーク・サービスが一時的に切り替わる可能性があります。実行する場合だけ `sudo` を付けてください。
 
   ```sh
   HOST=nixos
   nixos-rebuild dry-build --flake ".#${HOST}" --option accept-flake-config true
-  nixos-rebuild test --flake ".#${HOST}" --option accept-flake-config true
+  sudo nixos-rebuild test --flake ".#${HOST}" --option accept-flake-config true
   ```
 
-  `dry-build` の出力に `linux-...` が「will be built」として含まれる場合は、switchを始めずキャッシュ設定や取得状況を確認してください。flakeのキャッシュ設定をコマンドごとに許可するため、`--option accept-flake-config true` を付けています。
+  `HOST` は `./scripts/nixos_setup.py` で選んだhostnameに置き換えます。`dry-build` の出力に `linux-...` が「will be built」として含まれる場合は、実機への適用に進まずキャッシュ設定や取得状況を確認してください。flakeのキャッシュ設定をコマンドごとに許可するため、`--option accept-flake-config true` を付けています。通常ユーザーで実行する `dry-build` に `sudo` は不要です。
 
 ## 1. インストール前に決めておく情報
 
@@ -117,7 +117,9 @@ flakeコマンドがexperimental featureの無効を報告した場合は、こ�
 export NIX_CONFIG="experimental-features = nix-command flakes"
 ```
 
-インストーラーのrootシェルで、まず対象を**読み取り専用で確認**します。
+前述の `sudo nix-shell ...` で開いたシェルはroot権限です。以降、このインストール手順のコマンド例はそのrootシェル内で実行する前提なので、各コマンドに `sudo` を重ねて付ける必要はありません。rootシェルを使わず通常ユーザーのまま作業する場合は、ディスク・マウント・インストールなどroot権限が必要なコマンドに `sudo` を付けてください。
+
+まず対象を**読み取り専用で確認**します。
 
 ```sh
 test -d /sys/firmware/efi && echo "UEFI boot" || echo "Legacy boot: reboot and select the UEFI USB entry"
@@ -200,7 +202,7 @@ mount "$ESP_PART" /mnt/boot
 
 ## 6. セットアップスクリプトを実行する
 
-通常ルートではリポジトリを `/mnt/etc/nixos` に置きます。ephemeral rootの自動作成ではインストーラー側の一時領域（例 `/root/my-nixos`）からセットアップを実行してください。スクリプトは設定リポジトリを `/mnt/target/persist/etc/nixos` にコピーします。Makeが使えない場合は `./scripts/nixos_setup.py` を直接実行できます。詳細は [BTRFS-EPHEMERAL.md](./BTRFS-EPHEMERAL.md) を参照してください。
+通常ルートではリポジトリを `/mnt/etc/nixos` に置きます。ephemeral rootの自動作成ではインストーラー側の一時領域（例 `/root/my-nixos`）からセットアップを実行してください。スクリプトは設定リポジトリを `/mnt/target/persist/etc/nixos` にコピーします。Makeが使えない場合は `./scripts/nixos_setup.py` を直接実行できます。詳細は [BTRFS-EPHEMERAL.md](./BTRFS-EPHEMERAL.md) を参照してください。ここで示す `git clone`、`make setup` はrootシェル内で実行します。通常ユーザーのシェルから実行する場合は、root所有の保存先を作る操作とセットアップスクリプトの実行権限・書き込み先を別途整えてください。
 
 ```sh
 # 通常ルートで、ファイルシステムを手動でマウント済みの場合
@@ -383,3 +385,41 @@ ephemeral rootのマウント確認とリセット試験は [BTRFS-EPHEMERAL.md]
 - NetworkManager、SSH、polkit、GNOME Keyring、1Password、rcloneなどを設定しています。SSHのパスワード認証は無効です。rcloneの認証情報、GitHub/Steam/1Passwordのログインはインストール後に個別に設定します。
 - Nixストアの最適化と週次ガベージコレクションを設定しています。Windows共有やクラウドドライブのマウント、EasyEffectsの起動など、セッション開始時に実行する処理もあります。
 - `make setup` はパーティションの作成・フォーマットを行いません。Windows EFIハンドル、UUID、BitLocker、Secure Boot、ephemeral rootなどは実機ごとに確認してください。特にephemeral rootは実ディスク上の起動・リセットが未検証で、バックアップの代わりにはなりません。
+
+
+## 10. 検証できることと実機で確認すること
+
+検証は「既存のNixOS上で安全に確認できる範囲」と「インストーラーUSBから実際にインストールしないと確認できない範囲」を分けます。前者の成功は、後者の成功を保証しません。
+
+### 既存のNixOS上で確認できること
+
+| 確認項目 | 方法 | 権限・影響 |
+|---|---|---|
+| Pythonスクリプトの単体テスト | `python3 -m unittest discover -s tests` | 通常ユーザー。テストが存在する場合に実行 |
+| flakeの評価・静的チェック | `nix flake check --no-build` | 通常ユーザー。実ビルドやディスク操作はしない |
+| 対象ホストのビルド可能性 | `nixos-rebuild dry-build --flake .#<hostname> --option accept-flake-config true` | 通常ユーザー。システムには適用しない |
+| 実行中システムへの一時適用 | `sudo nixos-rebuild test --flake .#<hostname> --option accept-flake-config true` | sudo必須。稼働中のサービスやデスクトップが切り替わる可能性あり |
+| 設定マネージャー | `make config` から設定表示・編集・検証を確認 | 通常ユーザー。保存先がユーザー所有であること |
+| 現在のBtrfs構成の調査 | `sudo btrfs filesystem show`、`sudo btrfs subvolume list /`、`findmnt -t btrfs` | 調査のみ。サブボリューム作成・削除はしない |
+| 生成済み設定の構文確認 | `nix-instantiate --parse hardware/hardware-configuration.nix`、`nix-instantiate --parse hosts/nixos/machine-settings.nix` | 通常ユーザー。構文確認のみ |
+
+現在使用中の唯一のOSで、ephemeral rootを有効にして `switch` / `test` しないでください。既存のBtrfsを使ったセットアップスクリプトの動作確認も、実データのあるサブボリュームでは行わず、VMまたは使い捨てのBtrfsイメージ・ディスクで実施してください。
+
+### 実機インストールで初めて確認できること
+
+- インストーラーUSBがUEFIモードで起動し、対象NVMe・コントローラー・ネットワークを正しく認識すること。
+- 実際のマウント構成から生成した `hardware-configuration.nix` とFacterレポートで、root・ESP・swap・`/home`・`/nix` のUUIDやマウント先が正しいこと。
+- `nixos-install` が完了し、systemd-bootからインストール済みNixOSが起動すること。
+- 初回起動後にユーザー、sudo、ネットワーク、デスクトップ、音声、GPU、周辺機器、各systemdサービスが正常に動くこと。
+- Windowsを残す場合、Windows Boot ManagerとNixOSの両方が起動し、NTFSマウント・Bluetoothキー同期など有効化した連携機能が動くこと。BitLocker回復キーも手元にあること。
+- Secure Bootを使う場合、鍵の作成・署名・Microsoft証明書を含む登録・UEFI設定変更後に、NixOSとWindowsの両方が起動すること。
+- ephemeral rootを使う場合、再起動後にrootだけが初期状態へ戻り、`/home`・`/nix`・`/persist` など必要な永続データが残ること。リセット後も起動できること。
+
+### 実機試験の順番
+
+1. まずVMまたは消去してよい別ディスクで通常ルートのインストールと初回起動を確認します。
+2. 次にWindowsを残す実機で、既存Windows領域とESPを変更しない計画を確認してからデュアルブートを試します。
+3. Secure Bootは通常起動とWindows起動を確認した後、回復キーを確保した状態で別工程として試します。
+4. ephemeral rootは最後に、使い捨て環境で永続化対象とリセット動作を確認します。唯一のOSや普段使いの環境で最初の試験をしないでください。
+
+現時点で、ephemeral rootの実ディスク起動・リセット、Windowsデュアルブートの別ESP経由、Secure Bootの鍵登録を含む一連の実機試験は完了したものとして扱いません。確認できた項目だけをテスト記録に残してください。
