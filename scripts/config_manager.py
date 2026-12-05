@@ -234,9 +234,21 @@ def edit_machine_settings(ui: UI):
             if choice is not None:
                 settings["hardwareProfile"] = ["generic", "ux3405ca"][choice]
         elif action == 9:
-            settings["ephemeralRoot"] = not settings["ephemeralRoot"]
+            enabling = not settings["ephemeralRoot"]
+            if enabling and ui.choose(
+                "Ephemeral root is intended for a prepared new installation. Enable it?",
+                ["Enable", "Cancel"],
+            ) != 0:
+                continue
+            settings["ephemeralRoot"] = enabling
         elif action == 10:
-            settings["secureBoot"] = not settings["secureBoot"]
+            enabling = not settings["secureBoot"]
+            if enabling and ui.choose(
+                "Secure Boot requires key creation/enrollment and firmware setup. Enable Lanzaboote configuration?",
+                ["Enable", "Cancel"],
+            ) != 0:
+                continue
+            settings["secureBoot"] = enabling
         elif action == 11:
             enabled = not settings["windowsDualBoot"]
             settings["windowsDualBoot"] = enabled
