@@ -1,4 +1,4 @@
-.PHONY: setup btrfs-setup rclone-setup speaker-tuning-setup
+.PHONY: setup config btrfs-setup rclone-setup speaker-tuning-setup
 
 setup:
 	@if command -v python3 >/dev/null 2>&1; then \
@@ -7,6 +7,15 @@ setup:
 		nix-shell -p python3 --run 'python3 ./scripts/nixos_setup.py'; \
 	else \
 		echo "setup requires python3 or nix-shell." >&2; exit 1; \
+	fi
+
+config:
+	@if command -v python3 >/dev/null 2>&1; then \
+		python3 ./scripts/config_manager.py; \
+	elif command -v nix-shell >/dev/null 2>&1; then \
+		nix-shell -p python3 --run 'python3 ./scripts/config_manager.py'; \
+	else \
+		echo "config requires python3 or nix-shell." >&2; exit 1; \
 	fi
 
 btrfs-setup:
