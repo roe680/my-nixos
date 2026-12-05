@@ -17,7 +17,7 @@ let
     if [ ! -e "$state_file" ]; then
       printf '{}\\n' > "$state_file"
     fi
-    exec ${btDualbootSync}/bin/bt-dualboot-sync --auto --windows ${windowsMountPoint}
+    exec ${btDualbootSync}/bin/bt-dualboot-sync --auto --windows ${lib.escapeShellArg windowsMountPoint}
   '';
   efiDeviceHandle = machineSettings.windowsEfiDeviceHandle or null;
   windows = machineSettings.windows or null;
