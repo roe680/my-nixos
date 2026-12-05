@@ -26,13 +26,23 @@ class ConfigManagerTests(unittest.TestCase):
                 self.assertEqual(config_manager.flake_inputs(), ["home-manager", "nixpkgs"])
 
     def test_insert_flake_input_adds_a_simple_url_entry(self):
-        flake = "{\\n  inputs = {\\n    nixpkgs.url = \\"github:NixOS/nixpkgs/nixos-unstable\\";\\n  };\\n}\\n"
+        flake = """{
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+  };
+}
+"""
         updated = config_manager.insert_flake_input(flake, "my-tool", "github:owner/repository")
         self.assertIn('my-tool.url = "github:owner/repository";', updated)
         self.assertIn('nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";', updated)
 
     def test_insert_flake_input_rejects_duplicate_or_invalid_names(self):
-        flake = "{\\n  inputs = {\\n    nixpkgs.url = \\"github:NixOS/nixpkgs\\";\\n  };\\n}\\n"
+        flake = """{
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs";
+  };
+}
+"""
         with self.assertRaises(ValueError):
             config_manager.insert_flake_input(flake, "nixpkgs", "github:owner/repo")
         with self.assertRaises(ValueError):
