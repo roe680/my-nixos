@@ -224,10 +224,10 @@ make setup
 3. ルートリセットを使うか（使う場合は新規インストールのみ）
 4. SSH公開鍵（任意）
 5. Windowsとのデュアルブート機能を有効にするか（`windowsDualBoot = true/false`）
-6. 有効にした場合のみ、Windows NTFS UUID・マウント先（任意）と、別ESP用UEFI Shell handle（任意）
-7. rclone remote名とホーム内マウント先（任意。認証はインストール後）
-8. ephemeral rootを選んだ場合、サブボリュームを自動作成するか（BtrfsパーティションとESPを指定。パーティションの作成・フォーマットはしない）
-9. hardware configを生成するか。自動作成時は `/mnt/target` が既定値
+7. 有効にした場合のみ、Windows NTFS UUID・マウント先（任意）と、別ESP用UEFI Shell handle（任意）
+8. rclone remote名とホーム内マウント先（任意。認証はインストール後）
+9. ephemeral rootを選んだ場合、サブボリュームを自動作成するか（BtrfsパーティションとESPを指定。パーティションの作成・フォーマットはしない）
+10. hardware configを生成するか。自動作成時は `/mnt/target` が既定値
 
 setupは、指定したrootが正確なマウントポイントか確認し、次の2つを生成します。
 
@@ -248,7 +248,23 @@ FacterレポートにはSMBIOSなどのハードウェア識別情報が含ま�
 
 `nixos-generate-config --show-hardware-config` はファイルを作らず標準出力に表示します。`--dir` は通常の設定ファイル出力先を変えるオプションです。`--no-filesystems` はBtrfsだけでなく**すべての**ファイルシステム・swap設定を省略します。デバイス検出に権限が必要な場合、`--dir` を指定しても回避できません。権限エラーが出たらインストーラー上のrootシェルで実行するか、setupスクリプトをroot権限で実行してください。
 
-## 7. 評価してインストールする
+## 7. 既存環境の設定変更とflake管理
+
+インストール後、リポジトリ内で `make config` を実行すると、対話型のConfiguration Managerを起動できます。Python標準ライブラリだけで動作し、追加のPythonパッケージは不要です。
+
+主な操作:
+
+- **Machine settings**: hostname、username、hardware profile、ephemeral root、Secure Boot（`secureBoot`）、Windows dual-boot（`windowsDualBoot`）を変更します。保存前の設定はタイムスタンプ付きバックアップとして残します。
+- **Update flake inputs**: `flake.lock` に登録済みの入力から更新対象を複数選択し、`nix flake lock --update-input <name>` を実行します。更新後は `git diff -- flake.lock` で差分を確認してください。
+- **Validate configuration**: Python unittest、`nix flake check --no-build`、対象ホストの `nixos-rebuild dry-build` を順に実行します。
+- **Apply configuration**: dry-build成功後に確認を求め、承認された場合だけ `sudo nixos-rebuild switch` を実行します。
+- **Audit INSTALLATION.md**: 重要な設定項目やコマンドがインストールガイドに記載されているかを簡易チェックします。
+
+このマネージャーは既存の `flake.nix` の入力定義を自動で追加・削除しません。入力の追加・削除は依存関係の変更を伴うため、`flake.nix` を明示的に編集してから `nix flake lock` と検証を行ってください。入力の更新は選択した既存入力に限定します。Secure Bootの鍵作成・登録、UEFI設定変更、ディスク操作は自動実行しません。
+
+Configuration Managerはインストール済み環境向けの管理機能です。新規インストールでは従来どおり `make setup` を使います。
+
+## 8. 評価してインストールする
 
 生成されたhardware config、hostname、subvolume、ESPを確認します。通常ルートの場合:
 
