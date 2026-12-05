@@ -69,7 +69,7 @@ def save_settings(settings: dict) -> Path | None:
     rendered = nixos_setup.render_settings(settings)
     backup = None
     if SETTINGS_FILE.exists():
-        stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+        stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
         backup = SETTINGS_FILE.with_name(f"machine-settings.nix.backup-{stamp}")
         shutil.copy2(SETTINGS_FILE, backup)
     fd, temporary = tempfile.mkstemp(prefix=".machine-settings-", suffix=".tmp", dir=ROOT)
