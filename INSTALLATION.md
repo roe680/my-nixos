@@ -395,7 +395,7 @@ ephemeral rootのマウント確認とリセット試験は [BTRFS-EPHEMERAL.md]
 
 | 確認項目 | 方法 | 権限・影響 |
 |---|---|---|
-| Pythonスクリプトの単体テスト | `python3 -m unittest discover -s tests` | 通常ユーザー。テストが存在する場合に実行 |
+| Pythonスクリプトの単体テスト | `python3 -m unittest discover -s scripts` | 通常ユーザー。テストが存在する場合に実行 |
 | flakeの評価・静的チェック | `nix flake check --no-build` | 通常ユーザー。実ビルドやディスク操作はしない |
 | 対象ホストのビルド可能性 | `nixos-rebuild dry-build --flake .#<hostname> --option accept-flake-config true` | 通常ユーザー。システムには適用しない |
 | 実行中システムへの一時適用 | `sudo nixos-rebuild test --flake .#<hostname> --option accept-flake-config true` | sudo必須。稼働中のサービスやデスクトップが切り替わる可能性あり |
