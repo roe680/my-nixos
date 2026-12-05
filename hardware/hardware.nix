@@ -2,6 +2,7 @@
   lib,
   machineSettings ? { },
   modulesPath,
+  inputs,
   pkgs,
   username,
   ...
@@ -20,7 +21,11 @@ let
   '';
 in
 {
-  imports = lib.optionals isUx3405ca [ (modulesPath + "/hardware/cpu/intel-npu.nix") ];
+  imports = lib.optionals isUx3405ca [
+    (modulesPath + "/hardware/cpu/intel-npu.nix")
+    (inputs.nixos-hardware + "/common/pc/laptop")
+    (inputs.nixos-hardware + "/common/pc/ssd")
+  ];
 
   assertions = [
     {
