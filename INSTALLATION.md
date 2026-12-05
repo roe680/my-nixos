@@ -222,8 +222,9 @@ make setup
 1. hostname、username
 2. hardware profile（ASUSかgeneric）
 3. ルートリセットを使うか（使う場合は新規インストールのみ）
-4. SSH公開鍵（任意）
-5. Windowsとのデュアルブート機能を有効にするか（`windowsDualBoot = true/false`）
+4. Secure BootをLanzabooteで有効にするか（`secureBoot = true/false`。鍵作成・登録とUEFI側の有効化は別途手動）
+5. SSH公開鍵（任意）
+6. Windowsとのデュアルブート機能を有効にするか（`windowsDualBoot = true/false`）
 7. 有効にした場合のみ、Windows NTFS UUID・マウント先（任意）と、別ESP用UEFI Shell handle（任意）
 8. rclone remote名とホーム内マウント先（任意。認証はインストール後）
 9. ephemeral rootを選んだ場合、サブボリュームを自動作成するか（BtrfsパーティションとESPを指定。パーティションの作成・フォーマットはしない）
