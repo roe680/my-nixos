@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import curses
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -88,6 +89,19 @@ def flake_inputs() -> list[str]:
     inputs = root_node.get("inputs", {})
     return sorted(name for name in inputs if name != "self")
 
+
+def insert_flake_input(flake_text: str, name: str, url: str) -> str:
+    if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]*", name):
+        raise ValueError("Input names must start with a letter and contain only letters, digits, '_' or '-'.")
+    nix_url = nixos_setup.nix_string(url)
+    if re.search(rf"(?m)^\\s*{re.escape(name)}(?:\\s*=|\\s*\\.)", flake_text):
+        raise ValueError(f"Flake input '{name}' already exists.")
+    lines = flake_text.splitlines(keepends=True)
+    for index, line in enumerate(lines):
+        if re.match(r"^\\s*inputs\\s*=\\s*\\{\\s*$", line):
+            lines.insert(index + 1, f"    {name}.url = {nix_url};\\n")
+            return "".join(lines)
+    raise ValueError("Could not find the top-level 'inputs = {' block in flake.nix.")
 
 def docs_audit() -> list[str]:
     docs = (ROOT / "INSTALLATION.md").read_text(encoding="utf-8")
@@ -267,6 +281,34 @@ def edit_machine_settings(ui: UI):
             return
 
 
+def add_flake_input(ui: UI):
+    flake_file = ROOT / "flake.nix"
+    try:
+        name = ui.text_input("New flake input name")
+        url = ui.text_input("Flake URL (for example github:owner/repository)")
+        original_flake = flake_file.read_text(encoding="utf-8")
+        updated_flake = insert_flake_input(original_flake, name, url)
+    except (OSError, ValueError) as error:
+        ui.message("Cannot add input", str(error))
+        return
+    if ui.choose(f"Add {name} = {url} to flake.nix and resolve flake.lock?", ["Add input", "Cancel"]) != 0:
+        return
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+    flake_backup = flake_file.with_name(f"flake.nix.backup-{stamp}")
+    lock_backup = LOCK_FILE.with_name(f"flake.lock.backup-{stamp}")
+    shutil.copy2(flake_file, flake_backup)
+    shutil.copy2(LOCK_FILE, lock_backup)
+    flake_file.write_text(updated_flake, encoding="utf-8")
+    status = run_command(["nix", "flake", "lock"])
+    if status:
+        shutil.copy2(flake_backup, flake_file)
+        shutil.copy2(lock_backup, LOCK_FILE)
+        ui.message("Input addition rolled back",
+                   f"nix flake lock failed (exit {status}).\\nflake.nix and flake.lock were restored.")
+        return
+    ui.message("Flake input added",
+               f"Added {name}.url.\\nBackups: {flake_backup.name}, {lock_backup.name}\\nReview both files with git diff.")
+
 def update_inputs(ui: UI):
     inputs = flake_inputs()
     if not inputs:
@@ -351,23 +393,26 @@ def main_menu(screen):
     while True:
         choice = ui.choose("my-nixos · Configuration Manager", [
             "Machine settings  (hostname, hardware, Secure Boot, Windows)",
+            "Add flake input  (flake.nix + flake.lock)",
             "Update flake inputs  (flake.lock)",
             "Validate configuration  (tests, flake check, dry-build)",
             "Apply configuration  (dry-build → confirmation → switch)",
             "Audit INSTALLATION.md documentation",
             "Exit",
         ])
-        if choice is None or choice == 5:
+        if choice is None or choice == 6:
             return
         if choice == 0:
             edit_machine_settings(ui)
         elif choice == 1:
-            update_inputs(ui)
+            add_flake_input(ui)
         elif choice == 2:
-            validate(ui)
+            update_inputs(ui)
         elif choice == 3:
-            rebuild_switch(ui)
+            validate(ui)
         elif choice == 4:
+            rebuild_switch(ui)
+        elif choice == 5:
             issues = docs_audit()
             ui.message("Documentation audit",
                        "\n".join(issues) if issues else
