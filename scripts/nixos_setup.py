@@ -347,7 +347,7 @@ def generate_hardware_config(target_root):
         print(f"Generated filesystem configuration saved to {HARDWARE_FILE.name}.")
         print(f"NixOS Facter report saved to {FACTER_FILE.name}.")
         print("Review facter.json for hardware identifiers before committing it.");
-        print("If this is a Git flake, add hardware/facter.json to the Git index before evaluating.");
+        print("If this is a Git flake, add hardware/facter.json to the Git index before evaluating.")
 
 
 def save_settings(settings):
@@ -393,7 +393,7 @@ def main():
     print(f"Saved machine settings to {SETTINGS_FILE.name}.")
 
     if prompt_yes_no(
-        "Generate hardware configuration from the mounted installation target",
+        "Generate filesystem configuration and a NixOS Facter report",
         default=False,
     ):
         default_target = target_root or "/mnt"
