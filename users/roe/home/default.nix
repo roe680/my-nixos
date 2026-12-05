@@ -223,8 +223,9 @@ in
     ./apps.nix
     ./noctalia.nix
     ../../../templates/home/rust.nix
-    ../../../modules/home/speaker-tuning.nix
     ../../../modules/home/dmmgameplayer.nix
+  ] ++ lib.optionals (machineSettings.windowsDualBoot or false) [
+    ../../../modules/home/speaker-tuning.nix
   ];
 
   home.packages = [
