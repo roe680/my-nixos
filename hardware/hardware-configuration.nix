@@ -26,17 +26,6 @@
   };
 
   fileSystems = {
-    "/mnt/windows" = {
-      device = "/dev/disk/by-uuid/967E89EF7E89C907";
-      fsType = "ntfs3";
-      options = [
-        "rw"
-        "uid=1000"
-        "gid=100"
-        "umask=022"
-        "nofail"
-      ];
-    };
     "/" = {
       device = "/dev/disk/by-uuid/6e45e161-be63-40eb-9a63-160b70a579b5";
       fsType = "btrfs";
