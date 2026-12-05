@@ -24,11 +24,12 @@ class SetupTests(unittest.TestCase):
         with (
             patch("nixos_setup.prompt_validated", side_effect=["new-host", "roe", "generic"]),
             patch("nixos_setup.detect_hardware_profile", return_value="generic"),
-            patch("nixos_setup.prompt_yes_no", return_value=False),
+            patch("nixos_setup.prompt_yes_no", side_effect=[False, True]),
             patch("builtins.input", side_effect=["", "", "HD0b", "0"]),
         ):
             settings = collect_settings()
 
+        self.assertTrue(settings["windowsDualBoot"])
         self.assertIsNone(settings["windows"])
         self.assertEqual(settings["windowsEfiDeviceHandle"], "HD0b")
 
@@ -42,6 +43,7 @@ class SetupTests(unittest.TestCase):
                 "username": "roe",
                 "hardwareProfile": "ux3405ca",
                 "ephemeralRoot": False,
+                "windowsDualBoot": True,
                 "windows": {"uuid": "ABCD1234", "mountPoint": "/mnt/windows"},
                 "windowsEfiDeviceHandle": None,
                 "rcloneMounts": [{"remote": "drive:", "path": "cloud/drive"}],
@@ -52,6 +54,7 @@ class SetupTests(unittest.TestCase):
         self.assertIn('hostname = "new-host";', rendered)
         self.assertIn('hardwareProfile = "ux3405ca";', rendered)
         self.assertIn("ephemeralRoot = false;", rendered)
+        self.assertIn("windowsDualBoot = true;", rendered)
         self.assertIn('mountPoint = "/mnt/windows";', rendered)
         self.assertIn('{ remote = "drive:"; path = "cloud/drive"; }', rendered)
         self.assertIn("ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIA", rendered)
@@ -64,6 +67,7 @@ class SetupTests(unittest.TestCase):
                 "username": "roe",
                 "hardwareProfile": "ux3405ca",
                 "ephemeralRoot": True,
+                "windowsDualBoot": False,
                 "windows": None,
                 "windowsEfiDeviceHandle": None,
                 "rcloneMounts": [],
@@ -72,6 +76,7 @@ class SetupTests(unittest.TestCase):
         )
 
         self.assertIn("ephemeralRoot = true;", rendered)
+        self.assertIn("windowsDualBoot = false;", rendered)
 
     def test_mount_paths_must_stay_in_their_allowed_roots(self):
         self.assertEqual(validate_mount_point("/mnt/windows"), "/mnt/windows")
