@@ -33,6 +33,19 @@ class SetupTests(unittest.TestCase):
         self.assertIsNone(settings["windows"])
         self.assertEqual(settings["windowsEfiDeviceHandle"], "HD0b")
 
+    def test_windows_dual_boot_can_be_disabled(self):
+        with (
+            patch("nixos_setup.prompt_validated", side_effect=["new-host", "roe", "generic"]),
+            patch("nixos_setup.detect_hardware_profile", return_value="generic"),
+            patch("nixos_setup.prompt_yes_no", side_effect=[False, False]),
+            patch("builtins.input", side_effect=["", "0"]),
+        ):
+            settings = collect_settings()
+
+        self.assertFalse(settings["windowsDualBoot"])
+        self.assertIsNone(settings["windows"])
+        self.assertIsNone(settings["windowsEfiDeviceHandle"])
+
     def test_nix_string_escapes_quotes_and_backslashes(self):
         self.assertEqual(nix_string('C:\\data\\"disk'), '"C:\\\\data\\\\\\"disk"')
 
