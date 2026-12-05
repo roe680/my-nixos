@@ -174,6 +174,9 @@ def collect_settings():
     ephemeral_root = prompt_yes_no(
         "Enable Btrfs root reset at every boot (new installation only)", default=False
     )
+    secure_boot = prompt_yes_no(
+        "Enable Secure Boot with Lanzaboote (key enrollment remains manual)", default=False
+    )
 
     ssh_key_path = input(
         "Path to an SSH public key for remote login (blank to skip): "
@@ -221,6 +224,7 @@ def collect_settings():
         "username": username,
         "hardwareProfile": hardware_profile,
         "ephemeralRoot": ephemeral_root,
+        "secureBoot": secure_boot,
         "windowsDualBoot": windows_dual_boot,
         "windows": windows,
         "windowsEfiDeviceHandle": windows_efi_handle,
@@ -236,6 +240,7 @@ def render_settings(settings):
         f"  username = {nix_string(settings['username'])};",
         f"  hardwareProfile = {nix_string(settings['hardwareProfile'])};",
         "  ephemeralRoot = " + ("true" if settings["ephemeralRoot"] else "false") + ";",
+        "  secureBoot = " + ("true" if settings.get("secureBoot", False) else "false") + ";",
         "  windowsDualBoot = " + ("true" if settings["windowsDualBoot"] else "false") + ";",
         "",
     ]

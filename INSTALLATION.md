@@ -222,12 +222,13 @@ make setup
 1. hostname、username
 2. hardware profile（ASUSかgeneric）
 3. ルートリセットを使うか（使う場合は新規インストールのみ）
-4. SSH公開鍵（任意）
-5. Windowsとのデュアルブート機能を有効にするか（`windowsDualBoot = true/false`）
-6. 有効にした場合のみ、Windows NTFS UUID・マウント先（任意）と、別ESP用UEFI Shell handle（任意）
-7. rclone remote名とホーム内マウント先（任意。認証はインストール後）
-8. ephemeral rootを選んだ場合、サブボリュームを自動作成するか（BtrfsパーティションとESPを指定。パーティションの作成・フォーマットはしない）
-9. hardware configを生成するか。自動作成時は `/mnt/target` が既定値
+4. Secure BootをLanzabooteで有効にするか（`secureBoot = true/false`。鍵作成・登録とUEFI側の有効化は別途手動）
+5. SSH公開鍵（任意）
+6. Windowsとのデュアルブート機能を有効にするか（`windowsDualBoot = true/false`）
+7. 有効にした場合のみ、Windows NTFS UUID・マウント先（任意）と、別ESP用UEFI Shell handle（任意）
+8. rclone remote名とホーム内マウント先（任意。認証はインストール後）
+9. ephemeral rootを選んだ場合、サブボリュームを自動作成するか（BtrfsパーティションとESPを指定。パーティションの作成・フォーマットはしない）
+10. hardware configを生成するか。自動作成時は `/mnt/target` が既定値
 
 setupは、指定したrootが正確なマウントポイントか確認し、次の2つを生成します。
 
@@ -248,7 +249,24 @@ FacterレポートにはSMBIOSなどのハードウェア識別情報が含ま�
 
 `nixos-generate-config --show-hardware-config` はファイルを作らず標準出力に表示します。`--dir` は通常の設定ファイル出力先を変えるオプションです。`--no-filesystems` はBtrfsだけでなく**すべての**ファイルシステム・swap設定を省略します。デバイス検出に権限が必要な場合、`--dir` を指定しても回避できません。権限エラーが出たらインストーラー上のrootシェルで実行するか、setupスクリプトをroot権限で実行してください。
 
-## 7. 評価してインストールする
+## 7. 既存環境の設定変更とflake管理
+
+インストール後、リポジトリ内で `make config` を実行すると、対話型のConfiguration Managerを起動できます。Python標準ライブラリだけで動作し、追加のPythonパッケージは不要です。
+
+主な操作:
+
+- **Machine settings**: hostname、username、hardware profile、ephemeral root、Secure Boot（`secureBoot`）、Windows dual-boot（`windowsDualBoot`）を変更します。保存前の設定はタイムスタンプ付きバックアップとして残します。
+- **Add flake input**: 入力名とURLを指定して `flake.nix` に単純な `.url` 定義を追加し、`nix flake lock` でlockを生成します。失敗した場合は `flake.nix` と `flake.lock` をバックアップから復元します。
+- **Update flake inputs**: `flake.lock` に登録済みの入力から更新対象を複数選択し、`nix flake lock --update-input <name>` を実行します。失敗時は `flake.lock` をバックアップから復元します。更新後は `git diff -- flake.nix flake.lock` で差分を確認してください。
+- **Validate configuration**: Python unittest、`nix flake check --no-build`、対象ホストの `nixos-rebuild dry-build` を順に実行します。
+- **Apply configuration**: dry-build成功後に確認を求め、承認された場合だけ `sudo nixos-rebuild switch` を実行します。
+- **Audit INSTALLATION.md**: 重要な設定項目やコマンドがインストールガイドに記載されているかを簡易チェックします。
+
+このマネージャーは単純な `.url` 形式の入力追加と、既存入力の更新を支援します。`inputs.foo = { ... };` のような複雑な入力定義の編集・削除は自動化しません。削除や `follows` などの高度な設定は `flake.nix` を明示的に編集してから `nix flake lock` と検証を行ってください。Secure Bootの鍵作成・登録、UEFI設定変更、ディスク操作は自動実行しません。
+
+Configuration Managerはインストール済み環境向けの管理機能です。新規インストールでは従来どおり `make setup` を使います。
+
+## 8. 評価してインストールする
 
 生成されたhardware config、hostname、subvolume、ESPを確認します。通常ルートの場合:
 
