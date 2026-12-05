@@ -9,6 +9,8 @@
 }:
 let
   secureBoot = machineSettings.secureBoot or false;
+  windowsDualBoot = machineSettings.windowsDualBoot or false;
+  windowsEfiDeviceHandle = machineSettings.windowsEfiDeviceHandle or null;
 in
 {
   security.polkit = {
@@ -30,6 +32,9 @@ in
     ../../modules/nixos/template.nix
     ../../modules/nixos/audio.nix
     ../../modules/nixos/bluetooth.nix
+  ] ++ lib.optionals windowsDualBoot [
+    ../../modules/nixos/windows-dualboot.nix
+  ] ++ [
     ../../modules/nixos/podman.nix
     ../../modules/nixos/secrets.nix
     ../../modules/nixos/virtualisation.nix
@@ -38,7 +43,7 @@ in
     let
       windows = machineSettings.windows or null;
     in
-    lib.optionalAttrs (windows != null) {
+    lib.optionalAttrs (windowsDualBoot && windows != null) {
       ${windows.mountPoint} = lib.mkForce {
         device = "/dev/disk/by-uuid/${windows.uuid}";
         fsType = "ntfs3";
@@ -68,7 +73,7 @@ in
       windows = lib.optionalAttrs ((machineSettings.windowsEfiDeviceHandle or null) != null) {
         "windows" = {
           title = "Windows";
-          efiDeviceHandle = machineSettings.windowsEfiDeviceHandle;
+          efiDeviceHandle = windowsEfiDeviceHandle;
           sortKey = "a_windows";
         };
       };
