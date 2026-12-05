@@ -94,12 +94,12 @@ def insert_flake_input(flake_text: str, name: str, url: str) -> str:
     if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]*", name):
         raise ValueError("Input names must start with a letter and contain only letters, digits, '_' or '-'.")
     nix_url = nixos_setup.nix_string(url)
-    if re.search(rf"(?m)^\\s*{re.escape(name)}(?:\\s*=|\\s*\\.)", flake_text):
+    if re.search(rf"(?m)^\s*{re.escape(name)}(?:\s*=|\s*\.)", flake_text):
         raise ValueError(f"Flake input '{name}' already exists.")
     lines = flake_text.splitlines(keepends=True)
     for index, line in enumerate(lines):
-        if re.match(r"^\\s*inputs\\s*=\\s*\\{\\s*$", line):
-            lines.insert(index + 1, f"    {name}.url = {nix_url};\\n")
+        if re.match(r"^\s*inputs\s*=\s*\{\s*$", line):
+            lines.insert(index + 1, f"    {name}.url = {nix_url};\n")
             return "".join(lines)
     raise ValueError("Could not find the top-level 'inputs = {' block in flake.nix.")
 
@@ -304,10 +304,10 @@ def add_flake_input(ui: UI):
         shutil.copy2(flake_backup, flake_file)
         shutil.copy2(lock_backup, LOCK_FILE)
         ui.message("Input addition rolled back",
-                   f"nix flake lock failed (exit {status}).\\nflake.nix and flake.lock were restored.")
+                   f"nix flake lock failed (exit {status}).\nflake.nix and flake.lock were restored.")
         return
     ui.message("Flake input added",
-               f"Added {name}.url.\\nBackups: {flake_backup.name}, {lock_backup.name}\\nReview both files with git diff.")
+               f"Added {name}.url.\nBackups: {flake_backup.name}, {lock_backup.name}\nReview both files with git diff.")
 
 def update_inputs(ui: UI):
     inputs = flake_inputs()
@@ -322,7 +322,7 @@ def update_inputs(ui: UI):
         ui.message("No inputs selected", "flake.lock was not changed.")
         return
     names = [inputs[index] for index in selected]
-    if ui.choose("Update selected inputs?\\n" + "\\n".join(names), ["Update", "Cancel"]) != 0:
+    if ui.choose("Update selected inputs?\n" + "\n".join(names), ["Update", "Cancel"]) != 0:
         return
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     backup = LOCK_FILE.with_name(f"flake.lock.backup-{stamp}")
@@ -332,10 +332,10 @@ def update_inputs(ui: UI):
         if status:
             shutil.copy2(backup, LOCK_FILE)
             ui.message("Update rolled back",
-                       f"Updating {name} failed (exit {status}).\\nflake.lock was restored from {backup.name}.")
+                       f"Updating {name} failed (exit {status}).\nflake.lock was restored from {backup.name}.")
             return
     ui.message("Flake inputs updated", "Updated: " + ", ".join(names) +
-               f"\\nBackup: {backup.name}\\nReview flake.lock with git diff before rebuilding.")
+               f"\nBackup: {backup.name}\nReview flake.lock with git diff before rebuilding.")
 
 
 def validate(ui: UI):
