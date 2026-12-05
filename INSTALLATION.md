@@ -223,8 +223,8 @@ make setup
 2. hardware profile（ASUSかgeneric）
 3. ルートリセットを使うか（使う場合は新規インストールのみ）
 4. SSH公開鍵（任意）
-5. Windows NTFS UUID、マウント先（任意）
-6. 別ESPのWindowsを起動する場合、そのPCで確認したUEFI Shell handle（NTFS UUIDとは独立）
+5. Windowsとのデュアルブート機能を有効にするか（`windowsDualBoot = true/false`）
+6. 有効にした場合のみ、Windows NTFS UUID・マウント先（任意）と、別ESP用UEFI Shell handle（任意）
 7. rclone remote名とホーム内マウント先（任意。認証はインストール後）
 8. ephemeral rootを選んだ場合、サブボリュームを自動作成するか（BtrfsパーティションとESPを指定。パーティションの作成・フォーマットはしない）
 9. hardware configを生成するか。自動作成時は `/mnt/target` が既定値
@@ -353,8 +353,9 @@ ephemeral rootのマウント確認とリセット試験は [BTRFS-EPHEMERAL.md]
 
 ### Windows連携、ストレージ、起動
 
-- UEFI上でNixOSとWindowsを起動する設定を用意しています。Windowsが別のEFI System Partitionにある場合は、対象PCで確認したUEFI Shellのハンドルが必要です。
-- `/mnt/windows` が起動時にマウントできる場合、WindowsのBluetoothキーをLinuxのBlueZへ同期します。Linux側のペアリング情報は更新前にバックアップします。
+- `hosts/nixos/machine-settings.nix` の `windowsDualBoot = true` でWindows連携を有効化します。`false` の場合、Windowsの起動メニュー項目、NTFS自動マウント、Bluetoothキー同期、Windowsスピーカーチューニング用ヘルパーを無効にします。
+- 有効時はUEFI上でNixOSとWindowsを起動でき、Windowsが別のEFI System Partitionにある場合は対象PCで確認したUEFI Shellのハンドルを指定します。NTFS UUIDとマウント先は任意です。
+- WindowsのNTFS領域がマウントできる場合、WindowsのBluetoothキーをLinuxのBlueZへ同期します。Linux側のペアリング情報は更新前にバックアップします。
 - DMMGamePlayerのURIハンドラーと、Windows上のASUSスピーカー調整データを扱うヘルパーがあります。DMMGamePlayer自体はインストールせず、Steamで起動済みのプロセスへURIを渡します。
 - 現在のホスト設定はBtrfsの永続ルートです。新規インストール向けの任意機能として、起動時にrootサブボリュームを初期状態へ戻すephemeral rootもありますが、既定では無効です。自動スナップショットやロールバックは設定していません。
 - LanzabooteとsbctlによるSecure Boot署名の構成を含みますが、鍵の作成・UEFIへの登録・ファームウェア側のSecure Boot有効化は手動です。WindowsとのデュアルブートではMicrosoft証明書を含む鍵登録が必要です。
