@@ -10,6 +10,7 @@ from nixos_setup import (
     hardware_profile_for_model,
     nix_string,
     read_ssh_public_keys,
+    remove_windows_mount,
     render_settings,
     validate_home_path,
     validate_hardware_profile,
@@ -20,6 +21,25 @@ from dmmgameplayer_uri import find_running_player, valid_uri
 
 
 class SetupTests(unittest.TestCase):
+    def test_generated_windows_mount_is_removed_but_other_mounts_remain(self):
+        generated = """{
+  fileSystems = {
+    "/mnt/windows" = {
+      device = "/dev/disk/by-uuid/ABCD";
+      fsType = "ntfs3";
+      options = [ "nofail" ];
+    };
+    "/" = {
+      device = "/dev/disk/by-uuid/ROOT";
+      fsType = "btrfs";
+    };
+  };
+}
+"""
+        filtered = remove_windows_mount(generated)
+        self.assertNotIn("/mnt/windows", filtered)
+        self.assertIn('"/" = {', filtered)
+
     def test_windows_efi_handle_is_independent_of_ntfs_mount(self):
         with (
             patch("nixos_setup.prompt_validated", side_effect=["new-host", "roe", "generic"]),
