@@ -1,6 +1,5 @@
 {
   lib,
-  config,
   inputs,
   machineSettings ? { },
   pkgs,
@@ -56,9 +55,6 @@ in
           "nofail"
         ];
       };
-    }
-    // lib.optionalAttrs (!windowsDualBoot && builtins.hasAttr "/mnt/windows" config.fileSystems) {
-      "/mnt/windows".options = lib.mkForce [ "noauto" "nofail" ];
     };
   nixpkgs.config.permittedInsecurePackages = [ "ventoy-gtk3-1.1.18" ];
   systemd.services.NetworkManager-wait-online.enable = false;
