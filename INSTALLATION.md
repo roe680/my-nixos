@@ -80,7 +80,7 @@ UEFIの項目名やSetup Modeへの移行方法は機種・ファームウェア
 
 ### Windows/Linux間のBluetoothペアリングキー同期
 
-起動時に `/mnt/windows` がマウントされていれば、Bluetoothサービスの開始前に `bt-dualboot-sync` がWindowsのSYSTEMレジストリを読み、Linux側のBlueZ設定と照合します。Windows領域がマウントできない場合は同期をスキップします。Windows領域には書き込まず、Linux側の設定を更新する前にバックアップします。初回起動では既存のWindowsキーを反映し、以後はWindows側で変更されたキーだけを同期します。
+`windowsDualBoot = true` の場合、起動時にWindows領域がマウントされていれば、Bluetoothサービスの開始前に `bt-dualboot-sync` がWindowsのSYSTEMレジストリを読み、Linux側のBlueZ設定と照合します。`false` の場合、この同期サービス自体を構成に追加しません。Windows領域がマウントできない場合は同期をスキップします。Windows領域には書き込まず、Linux側の設定を更新する前にバックアップします。初回起動では既存のWindowsキーを反映し、以後はWindows側で変更されたキーだけを同期します。
 
 各機器は先にLinuxでペアリングし、その後Windowsでもペアリングしてください。Linux側にBlueZ設定がある機器だけが同期対象です。Classic Bluetooth機器はWindows側で最後にペアリングしないと、機器が古いキーを拒否する場合があります。
 
