@@ -78,3 +78,16 @@ These debug tools show closure/derivation differences, not a complete option-by-
 The most important settings that should remain manual are the UX3405CA-specific kernel parameters and ASUS WMI/NPU integration, Intel media/Vulkan package choices, USB-HID polling tweak, performance/sysctl and I/O policies, development udev rules, touchpad automation, and ASUS services.
 
 The likely candidates for automatic coverage are generic platform/firmware/microcode defaults, storage/input/USB initrd modules, and basic graphics/network/Bluetooth enablement. The exact list must be confirmed against the actual generated `facter.json` and evaluated NixOS options before deleting anything.
+
+## Module separation
+
+Personal tuning has now been separated from hardware discovery and device support:
+
+- `hardware/hardware-configuration.nix`: generated filesystem, swap, and baseline detected modules.
+- `hardware/facter.json`: generated Facter inventory (created locally by setup).
+- `hardware/hardware.nix`: hardware integration, hardware-profile selection, development-device rules, and ASUS-specific support.
+- `hardware/tuning/default.nix`: reusable personal kernel/VM tuning, power policy, scheduler choice, and storage I/O udev policy.
+
+The top-level hardware module imports `./tuning`. The tuning module is also safe to reuse with another `hardwareProfile`: general sysctl, power, scheduler, and storage policy remain active, while UX3405CA-only kernel parameters and USB-HID polling are applied only when `hardwareProfile = "ux3405ca"`.
+
+This separation intentionally does not move hardware support such as Intel NPU/graphics enablement, ASUS WMI modules, ASUS touchpad automation, or the development USB access rules into the generic tuning module.
