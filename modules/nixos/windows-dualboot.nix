@@ -17,9 +17,11 @@ let
     if [ ! -e "$state_file" ]; then
       printf '{}\\n' > "$state_file"
     fi
-    exec ${btDualbootSync}/bin/bt-dualboot-sync --auto --windows /mnt/windows
+    exec ${btDualbootSync}/bin/bt-dualboot-sync --auto --windows ${windowsMountPoint}
   '';
   efiDeviceHandle = machineSettings.windowsEfiDeviceHandle or null;
+  windows = machineSettings.windows or null;
+  windowsMountPoint = if windows == null then "/mnt/windows" else windows.mountPoint;
 in
 {
   boot.loader.systemd-boot = {
@@ -40,8 +42,8 @@ in
     before = [ "bluetooth.service" ];
     wantedBy = [ "bluetooth.service" ];
     unitConfig = {
-      ConditionPathIsMountPoint = "/mnt/windows";
-      RequiresMountsFor = "/mnt/windows";
+      ConditionPathIsMountPoint = windowsMountPoint;
+      RequiresMountsFor = windowsMountPoint;
     };
     serviceConfig = {
       Type = "oneshot";
