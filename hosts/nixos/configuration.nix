@@ -55,6 +55,9 @@ in
           "nofail"
         ];
       };
+    }
+    // lib.optionalAttrs (!windowsDualBoot) {
+      "/mnt/windows".options = lib.mkForce [ "noauto" "nofail" ];
     };
   nixpkgs.config.permittedInsecurePackages = [ "ventoy-gtk3-1.1.18" ];
   systemd.services.NetworkManager-wait-online.enable = false;
@@ -69,8 +72,8 @@ in
   boot.loader = {
     systemd-boot = {
       enable = lib.mkForce (!secureBoot);
-      edk2-uefi-shell.enable = true;
-      windows = lib.optionalAttrs ((machineSettings.windowsEfiDeviceHandle or null) != null) {
+      edk2-uefi-shell.enable = windowsDualBoot;
+      windows = lib.optionalAttrs (windowsDualBoot && windowsEfiDeviceHandle != null) {
         "windows" = {
           title = "Windows";
           efiDeviceHandle = windowsEfiDeviceHandle;
