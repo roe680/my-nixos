@@ -27,7 +27,7 @@ in
       "asus_wmi.fnlock_default=1"
     ];
 
-    extraModprobeConfig = lib.mkIf isUx3405ca
+    extraModprobeConfig = lib.optionalString isUx3405ca
       "options usbhid mousepoll=1 kbpoll=1";
   };
 
