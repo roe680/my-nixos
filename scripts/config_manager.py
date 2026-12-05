@@ -92,6 +92,8 @@ def flake_inputs() -> list[str]:
 
 
 def insert_flake_input(flake_text: str, name: str, url: str) -> str:
+    if not url.strip():
+        raise ValueError("A non-empty flake URL is required.")
     if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]*", name):
         raise ValueError("Input names must start with a letter and contain only letters, digits, '_' or '-'.")
     nix_url = nixos_setup.nix_string(url)
@@ -184,7 +186,7 @@ class UI:
                                       f"No{'  (default)' if not default else ''}"])
         return default if answer is None else answer == 0
 
-    def text_input(self, prompt: str, default: str = "") -> str:
+    def text_input(self, prompt: str, default: str = "", *, keep_default_on_empty: bool = True) -> str:
         height, width = self.screen.getmaxyx()
         self.screen.erase()
         self.screen.addnstr(1, 2, prompt, width - 4, curses.A_BOLD)
@@ -196,7 +198,7 @@ class UI:
         curses.noecho()
         curses.curs_set(0)
         value = raw.decode("utf-8", errors="replace").strip()
-        return value if value else default
+        return value if value or not keep_default_on_empty else default
 
 
 def edit_machine_settings(ui: UI):
@@ -261,7 +263,7 @@ def edit_machine_settings(ui: UI):
                            "Enable Windows dual-boot first.")
                 continue
             current = settings.get("windows") or {}
-            uuid = ui.text_input("Windows NTFS UUID (blank to skip mount)", current.get("uuid", ""))
+            uuid = ui.text_input("Windows NTFS UUID (blank to skip mount)", current.get("uuid", ""), keep_default_on_empty=False)
             if uuid:
                 try:
                     settings["windows"] = {
@@ -276,7 +278,8 @@ def edit_machine_settings(ui: UI):
             else:
                 settings["windows"] = None
             handle = ui.text_input("Windows EFI handle (blank if not needed)",
-                                   settings.get("windowsEfiDeviceHandle") or "")
+                                   settings.get("windowsEfiDeviceHandle") or "",
+                                   keep_default_on_empty=False)
             try:
                 settings["windowsEfiDeviceHandle"] = nixos_setup.validate_windows_handle(handle)
             except ValueError as error:
