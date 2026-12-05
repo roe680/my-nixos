@@ -10,7 +10,6 @@
 
 let
   hardwareProfile = machineSettings.hardwareProfile or "generic";
-  isX86_64 = pkgs.stdenv.hostPlatform.isx86_64;
   isUx3405ca = hardwareProfile == "ux3405ca";
   toggleTouchpad = pkgs.writeShellScript "toggle-touchpad" ''
     for dev in /sys/class/input/input*; do
