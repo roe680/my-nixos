@@ -256,12 +256,13 @@ FacterレポートにはSMBIOSなどのハードウェア識別情報が含ま�
 主な操作:
 
 - **Machine settings**: hostname、username、hardware profile、ephemeral root、Secure Boot（`secureBoot`）、Windows dual-boot（`windowsDualBoot`）を変更します。保存前の設定はタイムスタンプ付きバックアップとして残します。
-- **Update flake inputs**: `flake.lock` に登録済みの入力から更新対象を複数選択し、`nix flake lock --update-input <name>` を実行します。更新後は `git diff -- flake.lock` で差分を確認してください。
+- **Add flake input**: 入力名とURLを指定して `flake.nix` に単純な `.url` 定義を追加し、`nix flake lock` でlockを生成します。失敗した場合は `flake.nix` と `flake.lock` をバックアップから復元します。
+- **Update flake inputs**: `flake.lock` に登録済みの入力から更新対象を複数選択し、`nix flake lock --update-input <name>` を実行します。失敗時は `flake.lock` をバックアップから復元します。更新後は `git diff -- flake.nix flake.lock` で差分を確認してください。
 - **Validate configuration**: Python unittest、`nix flake check --no-build`、対象ホストの `nixos-rebuild dry-build` を順に実行します。
 - **Apply configuration**: dry-build成功後に確認を求め、承認された場合だけ `sudo nixos-rebuild switch` を実行します。
 - **Audit INSTALLATION.md**: 重要な設定項目やコマンドがインストールガイドに記載されているかを簡易チェックします。
 
-このマネージャーは既存の `flake.nix` の入力定義を自動で追加・削除しません。入力の追加・削除は依存関係の変更を伴うため、`flake.nix` を明示的に編集してから `nix flake lock` と検証を行ってください。入力の更新は選択した既存入力に限定します。Secure Bootの鍵作成・登録、UEFI設定変更、ディスク操作は自動実行しません。
+このマネージャーは単純な `.url` 形式の入力追加と、既存入力の更新を支援します。`inputs.foo = { ... };` のような複雑な入力定義の編集・削除は自動化しません。削除や `follows` などの高度な設定は `flake.nix` を明示的に編集してから `nix flake lock` と検証を行ってください。Secure Bootの鍵作成・登録、UEFI設定変更、ディスク操作は自動実行しません。
 
 Configuration Managerはインストール済み環境向けの管理機能です。新規インストールでは従来どおり `make setup` を使います。
 
