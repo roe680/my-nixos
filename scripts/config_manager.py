@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import curses
 import json
+import os
 import re
 import shutil
 import subprocess
