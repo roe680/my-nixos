@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import base64
 import binascii
+import json
 import os
 import re
 import shutil
@@ -14,6 +15,7 @@ from btrfs_setup import configure_ephemeral_storage, copy_repository_to_persist
 ROOT = Path(__file__).resolve().parent.parent
 SETTINGS_FILE = ROOT / "hosts" / "nixos" / "machine-settings.nix"
 HARDWARE_FILE = ROOT / "hardware" / "hardware-configuration.nix"
+FACTER_FILE = ROOT / "hardware" / "facter.json"
 
 
 def nix_string(value):
@@ -283,30 +285,69 @@ def generate_hardware_config(target_root):
             f"{target_root} is not a mount point; mount the target root first."
         ) from error
 
-    command = ["nixos-generate-config", "--root", str(target_root)]
+    command_prefix = []
     if os.geteuid() != 0:
-        if not shutil.which("sudo"):
+        sudo = shutil.which("sudo")
+        if not sudo:
             raise RuntimeError("Run as root or install sudo to generate hardware configuration.")
-        command.insert(0, "sudo")
+        command_prefix = [sudo]
+
+    nixos_generate_config = shutil.which("nixos-generate-config")
+    if not nixos_generate_config:
+        raise RuntimeError("nixos-generate-config is required to detect target filesystems.")
+    nix = shutil.which("nix")
+    if not nix:
+        raise RuntimeError("The nix command is required to generate a NixOS Facter report.")
+    nix_instantiate = shutil.which("nix-instantiate")
+    if not nix_instantiate:
+        raise RuntimeError("nix-instantiate is required to validate generated configuration.")
 
     with tempfile.TemporaryDirectory(prefix="nixos-hardware-") as temporary:
-        subprocess.run(command + ["--dir", temporary], check=True)
-        generated = Path(temporary) / "hardware-configuration.nix"
+        temporary = Path(temporary)
+        generated = temporary / "hardware-configuration.nix"
+        facter_report = temporary / "facter.json"
+
+        # Facter describes the live machine. nixos-generate-config is still
+        # needed because Facter intentionally does not generate fileSystems.
+        subprocess.run(
+            command_prefix
+            + [nixos_generate_config, "--root", str(target_root), "--dir", str(temporary)],
+            check=True,
+        )
         if not generated.is_file():
             raise RuntimeError("nixos-generate-config did not create hardware-configuration.nix.")
 
-        nix_instantiate = shutil.which("nix-instantiate")
-        if not nix_instantiate:
-            raise RuntimeError("nix-instantiate is required to validate generated configuration.")
+        subprocess.run(
+            command_prefix + [nix, "run", "nixpkgs#nixos-facter", "--", "-o", str(facter_report)],
+            check=True,
+        )
+        if not facter_report.is_file():
+            raise RuntimeError("nixos-facter did not create facter.json.")
+        try:
+            report = json.loads(facter_report.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as error:
+            raise RuntimeError(f"nixos-facter produced invalid JSON: {error}") from error
+        if not isinstance(report, dict) or not {"version", "system", "hardware"} <= report.keys():
+            raise RuntimeError("nixos-facter report is missing required top-level fields.")
+
         subprocess.run([nix_instantiate, "--parse", str(generated)], check=True)
 
-        if HARDWARE_FILE.exists():
-            timestamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
-            backup = HARDWARE_FILE.with_name(f"hardware-configuration.nix.backup-{timestamp}")
-            shutil.copy2(HARDWARE_FILE, backup)
-            print(f"Previous hardware configuration backed up to {backup.name}.")
+        timestamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+        for destination, name in (
+            (HARDWARE_FILE, "hardware-configuration.nix"),
+            (FACTER_FILE, "facter.json"),
+        ):
+            if destination.exists():
+                backup = destination.with_name(f"{name}.backup-{timestamp}")
+                shutil.copy2(destination, backup)
+                print(f"Previous {name} backed up to {backup.name}.")
+
         shutil.copy2(generated, HARDWARE_FILE)
-        print(f"Generated hardware configuration saved to {HARDWARE_FILE.name}.")
+        shutil.copy2(facter_report, FACTER_FILE)
+        print(f"Generated filesystem configuration saved to {HARDWARE_FILE.name}.")
+        print(f"NixOS Facter report saved to {FACTER_FILE.name}.")
+        print("Review facter.json for hardware identifiers before committing it.");
+        print("If this is a Git flake, add hardware/facter.json to the Git index before evaluating.");
 
 
 def save_settings(settings):
