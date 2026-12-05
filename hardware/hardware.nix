@@ -66,22 +66,26 @@ in
     extraModprobeConfig = "options usbhid mousepoll=1 kbpoll=1";
   };
 
-  hardware = lib.mkIf isUx3405ca {
-    cpu.intel.npu.enable = true;
-    graphics = {
-      enable = true;
-      enable32Bit = true;
-      extraPackages = with pkgs; [
-        intel-media-driver
-        vpl-gpu-rt
-        mesa
-        vulkan-loader
-      ];
-      extraPackages32 = with pkgs; [
-        driversi686Linux.intel-media-driver
-      ];
-    };
-  };
+  hardware =
+    (lib.optionalAttrs isUx3405ca {
+      cpu.intel.npu.enable = true;
+      graphics = {
+        enable = true;
+        enable32Bit = true;
+        extraPackages = with pkgs; [
+          intel-media-driver
+          vpl-gpu-rt
+          mesa
+          vulkan-loader
+        ];
+        extraPackages32 = with pkgs; [
+          driversi686Linux.intel-media-driver
+        ];
+      };
+    })
+    // (lib.optionalAttrs (builtins.pathExists ./facter.json) {
+      facter.reportPath = ./facter.json;
+    });
 
   environment.systemPackages = [
     pkgs.mplab-x
