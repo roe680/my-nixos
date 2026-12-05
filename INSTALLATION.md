@@ -229,9 +229,16 @@ make setup
 8. ephemeral rootを選んだ場合、サブボリュームを自動作成するか（BtrfsパーティションとESPを指定。パーティションの作成・フォーマットはしない）
 9. hardware configを生成するか。自動作成時は `/mnt/target` が既定値
 
-setupは、指定したrootが正確なマウントポイントか確認し、`nixos-generate-config --root <target> --dir <temporary-dir>` で検出したファイルをNix構文チェックしてから、リポジトリの `hardware/hardware-configuration.nix` に置きます。既存ファイルはバックアップされます。**検出結果はマウント済みの状態に依存する**ため、`/boot`、`/home`、`/nix` などを先に正しい場所へマウントしてください。
+setupは、指定したrootが正確なマウントポイントか確認し、次の2つを生成します。
 
-`hardware/hardware-configuration.nix` は自動検出されるファイルシステム、swap、initrd向けデバイス情報などです。手動で設定したASUS用kernel paramsやドライバーはここに移さず、`hardware/hardware.nix` に残します。`./scripts/nixos_setup.py` は `hardware/hardware.nix` を上書きしません。
+- `nixos-generate-config --root <target> --dir <temporary-dir>`：マウント済みの対象rootからファイルシステム、swap、initrd向けデバイス情報を検出し、`hardware/hardware-configuration.nix` に保存します。
+- `nix run nixpkgs#nixos-facter -- -o facter.json`：実行中のインストーラー環境でFacterをroot実行し、CPU、GPU、コントローラー、周辺機器、SMBIOSなどのレポートを `hardware/facter.json` に保存します。
+
+Facterはファイルシステムのマウント定義を生成しないため、`nixos-generate-config` も引き続き使用します。両方のファイルは検証後に置き換えられ、既存ファイルはタイムスタンプ付きでバックアップされます。**検出結果はマウント済みの状態に依存する**ため、`/boot`、`/home`、`/nix` などを先に正しい場所へマウントしてください。
+
+`hardware/hardware.nix` は `facter.json` が存在するときに `hardware.facter.reportPath` で読み込みます。Facterの標準設定は自動検出に任せ、手動で設定したASUS用kernel params、Intel NPU、GPU追加パッケージなどは同ファイルに残します。`./scripts/nixos_setup.py` は `hardware/hardware.nix` を上書きしません。
+
+FacterレポートにはSMBIOSなどのハードウェア識別情報が含まれる場合があります。公開リポジトリへ追加する前に `hardware/facter.json` を確認し、シリアル番号などの個人識別につながる値があれば除去してください。Git flakeは未追跡ファイルを入力に含めないため、確認後にレポートを使う場合は `git add hardware/facter.json` でそのファイルだけをGit indexへ追加してから評価します。
 
 ### hardware profileの注意
 
@@ -261,7 +268,7 @@ nixos-enter --root /mnt -c "passwd ${USERNAME}"
 sudo nixos-rebuild switch --flake "/etc/nixos#<hostname>" --no-reexec --option accept-flake-config true
 ```
 
-Git flakeは未追跡ファイルを入力に含めません。このリポジトリのsetupは既存の追跡済み設定ファイルを更新します。新しいNixモジュールを追加した場合は、そのファイルだけを意図的に `git add <path>` してから評価してください。バックアップや秘密ファイルを含めて `git add .` / `git add -N .` しないでください。
+Git flakeは未追跡ファイルを入力に含めません。Facterレポートを使う場合は内容を確認して `git add hardware/facter.json` でそのファイルだけを追加してから評価してください。バックアップや秘密ファイルを含めて `git add .` / `git add -N .` しないでください。
 
 `HOST` と `USERNAME` は `./scripts/nixos_setup.py` で選んだ値に変更し、実行前にコマンドを読み直してください。自動サブボリューム作成時は設定が永続領域にあるため、flakeパスを `/mnt/target/persist/etc/nixos` にします。インストール完了後:
 
