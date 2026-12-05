@@ -10,7 +10,7 @@ For the complete from-scratch installer procedure, including firmware, disk layo
 - Optional Windows filesystem UUID/mount path, and an independent EFI device handle for Windows on a separate ESP
 - Optional rclone remotes and directories under the home directory
 - Optional SSH public key for passwordless remote login
-- Optionally, a generated `hardware-configuration.nix` from an already-mounted installation target
+- Optionally, a generated `hardware-configuration.nix` from an already-mounted installation target and a `facter.json` report from the live machine
 
 It does **not** partition or format disks. For an ephemeral Btrfs install,
 `./scripts/nixos_setup.py` can create the required subvolumes and mounts after you select
