@@ -174,21 +174,26 @@ def collect_settings():
     ).strip()
     ssh_authorized_keys = read_ssh_public_keys(ssh_key_path) if ssh_key_path else []
 
+    windows_dual_boot = prompt_yes_no(
+        "Enable Windows dual-boot integration", default=False
+    )
     windows = None
-    windows_uuid = input("Windows filesystem UUID (blank to skip): ").strip()
-    if windows_uuid:
-        windows = {
-            "uuid": validate_uuid(windows_uuid),
-            "mountPoint": prompt_validated(
-                "Windows mount path", validate_mount_point, "/mnt/windows"
-            ),
-        }
+    windows_efi_handle = None
+    if windows_dual_boot:
+        windows_uuid = input("Windows filesystem UUID (blank to skip NTFS mounting): ").strip()
+        if windows_uuid:
+            windows = {
+                "uuid": validate_uuid(windows_uuid),
+                "mountPoint": prompt_validated(
+                    "Windows mount path", validate_mount_point, "/mnt/windows"
+                ),
+            }
 
-    efi_handle = input(
-        "Windows EFI device handle for a separate ESP "
-        "(blank if same ESP or no Windows): "
-    ).strip()
-    windows_efi_handle = validate_windows_handle(efi_handle)
+        efi_handle = input(
+            "Windows EFI device handle for a separate ESP "
+            "(blank if same ESP or no custom entry): "
+        ).strip()
+        windows_efi_handle = validate_windows_handle(efi_handle)
 
     rclone_mounts = []
     count_text = input("Number of rclone mounts to configure [0]: ").strip() or "0"
@@ -210,6 +215,7 @@ def collect_settings():
         "username": username,
         "hardwareProfile": hardware_profile,
         "ephemeralRoot": ephemeral_root,
+        "windowsDualBoot": windows_dual_boot,
         "windows": windows,
         "windowsEfiDeviceHandle": windows_efi_handle,
         "rcloneMounts": rclone_mounts,
@@ -224,6 +230,7 @@ def render_settings(settings):
         f"  username = {nix_string(settings['username'])};",
         f"  hardwareProfile = {nix_string(settings['hardwareProfile'])};",
         "  ephemeralRoot = " + ("true" if settings["ephemeralRoot"] else "false") + ";",
+        "  windowsDualBoot = " + ("true" if settings["windowsDualBoot"] else "false") + ";",
         "",
     ]
     windows = settings["windows"]
