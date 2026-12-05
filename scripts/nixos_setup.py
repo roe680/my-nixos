@@ -75,7 +75,7 @@ def validate_mount_point(value):
 
 def remove_windows_mount(config_text, mount_point="/mnt/windows"):
     pattern = re.compile(
-        r'(?ms)^    "' + re.escape(mount_point) + r'" = \\{\\n.*?^    \\};\\n'
+        r'(?ms)^    "' + re.escape(mount_point) + r'" = \{\n.*?^    \};\n'
     )
     return pattern.sub("", config_text, count=1)
 
