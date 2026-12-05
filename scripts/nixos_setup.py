@@ -346,7 +346,7 @@ def generate_hardware_config(target_root):
         shutil.copy2(facter_report, FACTER_FILE)
         print(f"Generated filesystem configuration saved to {HARDWARE_FILE.name}.")
         print(f"NixOS Facter report saved to {FACTER_FILE.name}.")
-        print("Review facter.json for hardware identifiers before committing it.");
+        print("Review facter.json for hardware identifiers before committing it.")
         print("If this is a Git flake, add hardware/facter.json to the Git index before evaluating.")
 
 
