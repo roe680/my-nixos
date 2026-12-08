@@ -12,7 +12,7 @@ let
   noctaliaLauncher = noctaliaMsg "panel-toggle launcher";
   noctaliaControlCenter = noctaliaMsg "panel-toggle control-center";
   noctaliaSettings = noctaliaMsg "settings-toggle";
-  footclient = "${config.programs.foot.package}/bin/footclient";
+  zellijTerminal = config.home.sessionVariables.TERMINAL;
   swaylock = "${pkgs.swaylock}/bin/swaylock";
   workspaceNumbers = map toString (lib.range 1 9);
   rcloneMounts =
@@ -146,7 +146,7 @@ let
     ];
   };
   hyprlandBinds = [
-    (hyprlandExecBind "SUPER + T" footclient)
+    (hyprlandExecBind "SUPER + T" zellijTerminal)
     (hyprlandExecBind "SUPER + D" noctaliaLauncher)
     (hyprlandBind "SUPER + Q" "hl.dsp.window.close()")
     (hyprlandBind "SUPER + SHIFT + E" "hl.dsp.exit()")
@@ -197,7 +197,7 @@ let
     ]) workspaceNumbers
   );
   sessionStartup = pkgs.writeShellScriptBin "session-startup" ''
-    export TERMINAL="${config.programs.foot.package}/bin/footclient"
+    export TERMINAL="${zellijTerminal}"
     ${pkgs.dbus}/bin/dbus-update-activation-environment --systemd \
       WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE \
       GTK_IM_MODULE QT_IM_MODULE SDL_IM_MODULE GLFW_IM_MODULE XMODIFIERS TERMINAL
@@ -257,14 +257,14 @@ in
             "layer_animations=1"
             "trackpad_natural_scrolling=0"
             "bind=Alt,space,spawn,rofi -show drun"
-            "bind=Alt,Return,spawn,foot"
+            "bind=Alt,Return,spawn,${zellijTerminal}"
           ]
           [
             "xkb_rules_layout=jp"
             "layer_animations=0"
             "trackpad_natural_scrolling=1"
             "bind=SUPER,d,spawn,${noctaliaLauncher}"
-            "bind=SUPER,t,spawn,${footclient}"
+            "bind=SUPER,t,spawn,${zellijTerminal}"
           ]
           (builtins.readFile "${pkgs.mango}/etc/mango/config.conf")
         + "\n"
@@ -410,7 +410,7 @@ in
       vswitch = wayfireWorkspaceBinds;
       command = {
         binding_1 = "<super> KEY_T";
-        command_1 = footclient;
+        command_1 = zellijTerminal;
         binding_2 = "<super> KEY_D";
         command_2 = noctaliaLauncher;
         binding_3 = "<super> <alt> KEY_L";
