@@ -31,6 +31,7 @@
   };
 
   home.packages = with pkgs; [
+    gparted
     rust-rover
     gimp
     music-discord-rpc
