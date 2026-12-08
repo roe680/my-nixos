@@ -6,39 +6,18 @@
   ...
 }:
 
+let
+  zellijTerminal = pkgs.writeShellScriptBin "zellij-terminal" ''
+    exec ${pkgs.zellij}/bin/zellij terminal "$@"
+  '';
+in
 {
   xdg.terminal-exec = {
     enable = true;
-    settings.default = [ "footclient.desktop" ];
+    settings.default = [ "dev.zellij.Zellij.desktop" ];
   };
 
-  home.sessionVariables.TERMINAL = "footclient";
-
-  programs.foot = {
-    enable = true;
-    server.enable = true;
-
-    settings = {
-      main = {
-        term = "foot";
-        shell = "${pkgs.zellij}/bin/zellij";
-        font = "UDEV Gothic 35NFLG:style=Medium:size=10.5";
-        font-size-adjustment = 1;
-      };
-
-      scrollback.lines = 0;
-      colors-dark.background = "000109";
-
-      cursor = {
-        style = "beam";
-        blink = "yes";
-      };
-
-      key-bindings = {
-        font-increase = "Control+semicolon";
-      };
-    };
-  };
+  home.sessionVariables.TERMINAL = "${zellijTerminal}/bin/zellij-terminal";
 
   programs.alacritty = {
     enable = true;
@@ -140,5 +119,8 @@
     nix-direnv.enable = true;
   };
 
-  home.packages = with pkgs; [ nix-direnv ];
+  home.packages = with pkgs; [
+    nix-direnv
+    zellijTerminal
+  ];
 }

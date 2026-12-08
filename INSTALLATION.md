@@ -353,7 +353,7 @@ ephemeral rootのマウント確認とリセット試験は [BTRFS-EPHEMERAL.md]
 - Waylandセッションとして **Niri、Hyprland、Wayfire、Mango、COSMIC** を用意しています。Niriを中心に、各コンポジター用のキーバインドや起動設定も管理します。
 - **Noctalia Shell** のランチャー、コントロールセンター、壁紙・セッション操作、通知、下部バーのウィジェットを利用できます。ランチャーは画面中央に表示します。スクリーンショット、音量、輝度、メディア操作などもキーバインドから実行できます。
 - **日本語ロケール、東京のタイムゾーン、jp106配列、fcitx5/Hazkey** を設定しています。日本語フォントとCJKフォントも含みます。
-- Foot/footclientとAlacritty、Zellij、Nushellを含むターミナル環境を使えます。Yazi、btop、lazygit、fzf、ripgrepなどのファイル操作・検索・監視ツールも用意しています。端末を必要とするデスクトップエントリーの既定端末はfootclientです。
+- **Zellij Terminal** を標準のデスクトップ端末として使い、Niriなど各コンポジターの端末起動キーと `TERMINAL` 環境変数から起動します。ZellijのフォントはUDEV Gothic 35NFLG Medium・10.5pt、背景は `#000109`、カーソルは点滅するバーに設定しています。Alacrittyも別の端末として残しています。Yazi、btop、lazygit、fzf、ripgrepなどのファイル操作・検索・監視ツールも用意しています。
 - ブラウザー、画像・動画ビューア、GIMP、LibreOffice、Thunderbird、Discord、Obsidian、Blender、VS Code、Zedなどのデスクトップアプリを含みます。Zen Browserを既定ブラウザーに設定しています。
 
 ### 開発、仮想化、ゲーム
