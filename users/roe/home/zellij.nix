@@ -278,10 +278,28 @@
     settings = {
       show_startup_tips = false;
       show_release_notes = false;
-      welcome_screen = false; # これで起動時のメニューも消えます
+      show_setup_screen = false;
+      welcome_screen = false;
       theme = "my-theme";
       default_shell = "nu";
       pane_frames = true;
+
+      # Zellij Terminal: foot のフォント・カーソル・背景・拡大キーを移植
+      terminal = {
+        font = "UDEV Gothic 35NFLG";
+        font_size = 10.5;
+        font_weight = "medium";
+        ligatures = true;
+        cursor_style = "bar";
+        cursor_blink = true;
+        zoom_in_keys = [
+          "Ctrl ;"
+          "Ctrl ="
+          "Ctrl +"
+          "Ctrl Shift +"
+        ];
+        theme.background = "#000109";
+      };
 
       plugins = {
         tab-bar = {
