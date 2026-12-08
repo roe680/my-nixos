@@ -6,18 +6,13 @@
   ...
 }:
 
-let
-  zellijTerminal = pkgs.writeShellScriptBin "zellij-terminal" ''
-    exec ${pkgs.zellij}/bin/zellij terminal "$@"
-  '';
-in
 {
   xdg.terminal-exec = {
     enable = true;
     settings.default = [ "dev.zellij.Zellij.desktop" ];
   };
 
-  home.sessionVariables.TERMINAL = "${zellijTerminal}/bin/zellij-terminal";
+  home.sessionVariables.TERMINAL = "${pkgs.zellij}/bin/zellij-terminal";
 
   programs.alacritty = {
     enable = true;
@@ -121,6 +116,5 @@ in
 
   home.packages = with pkgs; [
     nix-direnv
-    zellijTerminal
   ];
 }
