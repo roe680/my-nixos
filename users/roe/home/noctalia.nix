@@ -4,14 +4,26 @@
     enable = true;
     package = pkgs.noctalia;
     settings = {
+      plugins.enabled = [
+        "madmedicnl/niri-workspaces"
+      ];
+
       shell = {
         lang = "ja";
         telemetry_enabled = false;
+        clipboard_enabled = true;
+        clipboard_keep_from_closed_apps = true;
+        clipboard_history_max_entries = 100;
+        clipboard_auto_paste = "auto";
+
         animation.enabled = true;
         panel = {
           launcher_placement = "floating";
           launcher_position = "center";
           open_near_click_launcher = false;
+          clipboard_placement = "floating";
+          clipboard_position = "center";
+          open_near_click_clipboard = false;
           control_center_placement = "attached";
           wallpaper_placement = "attached";
           session_placement = "attached";
@@ -20,6 +32,7 @@
           default_view = "recent";
           categories = true;
           sort_by_usage = true;
+          providers.panels.prefix = "pan";
         };
       };
 
@@ -36,7 +49,7 @@
           margin_ends = 20;
           capsule = true;
           start = [
-            "workspaces"
+            "workspace-dots"
             "taskbar"
             "tray"
           ];
@@ -119,6 +132,10 @@
             }
           ];
         };
+      };
+
+      widget."workspace-dots" = {
+        type = "madmedicnl/niri-workspaces:niri-workspaces";
       };
 
       widget.sysmon = {
