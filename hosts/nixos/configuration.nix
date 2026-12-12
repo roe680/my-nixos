@@ -70,6 +70,11 @@ in
     systemd-boot = {
       enable = lib.mkForce (!secureBoot);
 
+      # EFI-stored timeout values override loader.conf. Re-apply menu-force
+      # whenever the bootloader entries are installed.
+      extraInstallCommands = ''
+        ${pkgs.systemd}/bin/bootctl --esp-path=/boot set-timeout menu-force
+      '';
     };
 
     timeout = null;
