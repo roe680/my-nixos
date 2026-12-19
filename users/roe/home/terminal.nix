@@ -6,6 +6,8 @@
   ...
 }:
 
+let
+in
 {
   xdg.terminal-exec = {
     enable = true;
