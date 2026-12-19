@@ -14,6 +14,8 @@
 
   home.sessionVariables.TERMINAL = "${pkgs.zellij}/bin/zellij-terminal";
 
+  nixIndex = inputs.nix-index-database.packages.${pkgs.system}.nix-index-with-db;
+
   programs.alacritty = {
     enable = true;
     settings = {
@@ -70,6 +72,7 @@
     enable = true;
     extraConfig = ''
         $env.config.show_banner = false
+        $env.config.hooks.command_not_found = source ${nixIndex}/etc/profile.d/command-not-found.nu
           # config.nu に自動で追記される設定
       use "${config.home.homeDirectory}/.config/nushell/scripts/mod.nu" *
     '';
