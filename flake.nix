@@ -20,6 +20,10 @@
       flake = false;
     };
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
+    nix-index-database = {
+      url = "github:nix-community/nix-index-database";
+      inputs.nixpkgs.follows = "nixpkgs-unstable";
+    };
     chaotic.url = "github:chaotic-cx/nyx/nyxpkgs-unstable";
     microchip = {
       url = "github:cormacc/nix-microchip";
@@ -143,6 +147,7 @@
           }
           agenix.nixosModules.default
           inputs.nix-hazkey.nixosModules.hazkey
+          inputs.nix-index-database.nixosModules.nix-index
         ]
         ++ nixpkgs-unstable.lib.optionals (system == "x86_64-linux") [
           inputs.chaotic.nixosModules.default
