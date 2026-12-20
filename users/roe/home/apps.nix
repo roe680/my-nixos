@@ -3,6 +3,9 @@
   inputs,
   ...
 }:
+let
+  lineGtk = pkgs.callPackage ./line-gtk.nix { };
+in
 {
   # home.nix
   imports = [
@@ -31,6 +34,7 @@
   };
 
   home.packages = with pkgs; [
+    lineGtk
     gparted
     rust-rover
     gimp
