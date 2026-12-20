@@ -7,6 +7,7 @@
 }:
 
 let
+  nixIndex = inputs.nix-index-database.packages.${pkgs.system}.nix-index-with-db;
 in
 {
   xdg.terminal-exec = {
@@ -16,7 +17,6 @@ in
 
   home.sessionVariables.TERMINAL = "${pkgs.zellij}/bin/zellij-terminal";
 
-  nixIndex = inputs.nix-index-database.packages.${pkgs.system}.nix-index-with-db;
 
   programs.alacritty = {
     enable = true;
