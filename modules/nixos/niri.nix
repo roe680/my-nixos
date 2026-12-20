@@ -15,6 +15,7 @@
       noctalia-greeter = {
         enable = true;
         settings.keyboard.layout = "jp";
+        passwordless-sync-users = [ "roe" ];
       };
     };
     flatpak.enable = true;
