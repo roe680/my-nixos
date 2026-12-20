@@ -1,5 +1,6 @@
 { lib
 , rustPlatform
+, cmake
 , pkg-config
 , wrapGAppsHook4
 , gtk4
@@ -38,6 +39,7 @@ rustPlatform.buildRustPackage {
   # Nixpkgs enables system AWS-LC detection for buildRustPackage by default.
   # This package does not provide a system AWS-LC, so build aws-lc-sys bundled.
   dontCargoUseSystemLibs = true;
+  AWS_LC_SYS_USE_SYSTEM = "0";
 
   nativeBuildInputs = [
     pkg-config
