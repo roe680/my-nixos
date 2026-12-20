@@ -15,6 +15,7 @@
         clipboard_keep_from_closed_apps = true;
         clipboard_history_max_entries = 100;
         clipboard_auto_paste = "auto";
+        greeter_sync.auto_sync = true;
 
         animation.enabled = true;
         panel = {
