@@ -1,7 +1,5 @@
 { lib
-, stdenv
 , rustPlatform
-, fetchgit
 , pkg-config
 , wrapGAppsHook4
 , gtk4
@@ -15,12 +13,9 @@
 
 let
   version = "0.1.2";
-  src = fetchgit {
+  src = builtins.fetchGit {
     url = "https://github.com/MidnightTale/Line-GTK.git";
     rev = "4b85a0d75ca83338aa8022539a71b807f7eaf4db";
-    # The upstream revision is pinned. fetchgit's fixed-output hash can be
-    # added after the first Nix build reports the source hash.
-    sha256 = lib.fakeHash;
   };
 
   desktopItem = makeDesktopItem {
