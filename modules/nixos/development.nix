@@ -30,6 +30,11 @@
     ];
   };
 
+  # PICkit2 USB access for pk2cmd without running the programmer as root.
+  services.udev.extraRules = ''
+    SUBSYSTEM=="usb", ATTR{idVendor}=="04d8", ATTR{idProduct}=="0033", GROUP="users", MODE="0660"
+  '';
+
   environment.sessionVariables = {
     NIX_LDFLAGS = "-fuse-ld=mold";
     PKG_CONFIG_PATH = lib.makeSearchPath "lib/pkgconfig" [

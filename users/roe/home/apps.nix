@@ -58,6 +58,9 @@
     prismlauncher
     warp-terminal
     vscode
+
+    # PICkit2 command-line programmer
+    pk2cmd
   ];
   programs.zen-browser = {
     enable = true;
