@@ -160,6 +160,11 @@
         };
 
         # --- GitHub Copilot LSP（バイナリは既に別モジュールでインストール済み） ---
+        # Absolute paths avoid relying on a PATH inherited from the launching terminal.
+        nixd = {
+          command = "${pkgs.nixd}/bin/nixd";
+        };
+
         copilot = {
           command = "copilot-language-server";
           args = [ "--stdio" ];
@@ -189,6 +194,13 @@
 
         # --- 既定の language-servers を維持しつつ copilot を追加 ---
         {
+          name = "nix";
+          language-servers = [ "nixd" ];
+          formatter = {
+            command = "${pkgs.nixfmt}/bin/nixfmt";
+          };
+        }
+        {
           name = "zig";
           language-servers = [ "zls" "copilot" ];
         }
@@ -217,6 +229,7 @@
     # LSP
     nil
     nixd
+    rust-analyzer
     slint-lsp
     #slint tool
     slint-viewer
