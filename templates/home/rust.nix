@@ -14,7 +14,6 @@ linker = "x86_64-w64-mingw32-gcc"
 
   home.packages = with pkgs; [
     rustup
-    rust-analyzer
     cargo-flamegraph
     cargo-binutils
     cargo-edit
