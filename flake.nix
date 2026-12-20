@@ -98,8 +98,8 @@
             };
           in
           {
-            # MPLAB X uses the X11 Swing backend under Niri's XWayland.
-            # Work around Java AWT's window reparenting incompatibility.
+            # MPLAB X is an X11/Java desktop application; bundle XC toolchains
+            # and work around Java AWT reparenting issues under Niri's XWayland.
             mplab-x = prev.symlinkJoin {
               name = "mplab-x";
               paths = [ mplabX ];
