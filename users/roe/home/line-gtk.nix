@@ -6,7 +6,7 @@
 , libadwaita
 , deno
 , ffmpeg
-, poppler_utils
+, poppler-utils
 , makeWrapper
 , makeDesktopItem
 }:
@@ -55,7 +55,7 @@ rustPlatform.buildRustPackage {
     wrapProgram "$out/bin/line-gtk" \
       --set LINE_GTK_ROOT "$out/share/line-gtk" \
       --set DENO "${deno}/bin/deno" \
-      --prefix PATH : "${lib.makeBinPath [ deno ffmpeg poppler_utils ]}"
+      --prefix PATH : "${lib.makeBinPath [ deno ffmpeg poppler-utils ]}"
   '';
 
   meta = {
