@@ -212,10 +212,6 @@
           name = "cpp";
           language-servers = [ "clangd" "copilot" ];
         }
-        {
-          name = "rust";
-          language-servers = [ "rust-analyzer" "copilot" ];
-        }
       ];
     };
 
