@@ -225,7 +225,6 @@
     # LSP
     nil
     nixd
-    rust-analyzer
     slint-lsp
     #slint tool
     slint-viewer
