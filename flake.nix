@@ -88,26 +88,39 @@
       username = machineSettings.username or "roe";
       overlays = with inputs; [
         microchip.overlays.default
-        (_: prev: {
-          mplab-x = prev.symlinkJoin {
-            name = "mplab-x";
-            paths = [ prev.mplab-x ];
-            postBuild = ''
-              rm "$out/bin/mplab_ide"
-              ln -s ${
-                prev.writeShellApplication {
-                  name = "mplab_ide";
-                  runtimeInputs = [
-                    prev.coreutils
-                    prev.gnugrep
-                  ];
-                  text = ''exec ${prev.mplab-x}/bin/mplab_ide "$@"'';
-                }
-              }/bin/mplab_ide "$out/bin/mplab_ide"
-            '';
-          };
-          zjstatus = zjstatus.packages.${prev.stdenv.hostPlatform.system}.default;
-        })
+        (_: prev:
+          let
+            mplabX = prev.mplab-x.override {
+              xc-cli = prev.xc-cli.override {
+                compilers = with prev; [ xc8 xc16 xc32 xc-dsc ];
+                ideVersion = prev.mplab-x-unwrapped.version;
+              };
+            };
+          in
+          {
+            # MPLAB X is an X11/Java desktop application. Run it through XWayland
+            # and bundle the XC toolchains so the IDE can discover them persistently.
+            mplab-x = prev.symlinkJoin {
+              name = "mplab-x";
+              paths = [ mplabX ];
+              postBuild = ''
+                rm "$out/bin/mplab_ide"
+                ln -s ${
+                  prev.writeShellApplication {
+                    name = "mplab_ide";
+                    runtimeInputs = [ prev.coreutils prev.gnugrep ];
+                    text = ''
+                      export QT_QPA_PLATFORM=xcb
+                      export GDK_BACKEND=x11
+                      exec ${mplabX}/bin/mplab_ide "$@"
+                    '';
+                  }
+                }/bin/mplab_ide "$out/bin/mplab_ide"
+              '';
+            };
+            zjstatus = zjstatus.packages.${prev.stdenv.hostPlatform.system}.default;
+          }
+        )
       ];
     in
     {
