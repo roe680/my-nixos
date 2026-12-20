@@ -14,7 +14,13 @@
     displayManager = {
       noctalia-greeter = {
         enable = true;
-        settings.keyboard.layout = "jp";
+        settings = {
+          # Use the palette synchronized from Noctalia Shell instead of the
+          # greeter's built-in default scheme. Keep wallpaper/palette unset
+          # here so sync.toml remains the source of appearance data.
+          appearance.scheme = "Synced";
+          keyboard.layout = "jp";
+        };
         passwordless-sync-users = [ "roe" ];
       };
     };
