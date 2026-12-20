@@ -14,7 +14,6 @@ linker = "x86_64-w64-mingw32-gcc"
 
   home.packages = with pkgs; [
     rustup
-    rust-analyzer
     cargo-flamegraph
     cargo-binutils
     cargo-edit
@@ -37,7 +36,7 @@ linker = "x86_64-w64-mingw32-gcc"
       args = [
         "-c"
         "0-15"
-        "${pkgs.rust-analyzer}/bin/rust-analyzer"
+        "rust-analyzer"
       ];
       config = {
         lru = {
