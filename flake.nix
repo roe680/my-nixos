@@ -98,8 +98,8 @@
             };
           in
           {
-            # MPLAB X is an X11/Java desktop application. Run it through XWayland
-            # and bundle the XC toolchains so the IDE can discover them persistently.
+            # MPLAB X uses the X11 Swing backend under Niri's XWayland.
+            # Work around Java AWT's window reparenting incompatibility.
             mplab-x = prev.symlinkJoin {
               name = "mplab-x";
               paths = [ mplabX ];
@@ -112,6 +112,7 @@
                     text = ''
                       export QT_QPA_PLATFORM=xcb
                       export GDK_BACKEND=x11
+                      export _JAVA_AWT_WM_NONREPARENTING=1
                       exec ${mplabX}/bin/mplab_ide "$@"
                     '';
                   }
