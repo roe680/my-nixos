@@ -35,8 +35,13 @@ rustPlatform.buildRustPackage {
 
   cargoLock.lockFile = "${src}/Cargo.lock";
 
+  # Nixpkgs enables system AWS-LC detection for buildRustPackage by default.
+  # This package does not provide a system AWS-LC, so build aws-lc-sys bundled.
+  dontCargoUseSystemLibs = true;
+
   nativeBuildInputs = [
     pkg-config
+    cmake
     wrapGAppsHook4
     makeWrapper
   ];
