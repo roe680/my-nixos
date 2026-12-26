@@ -120,6 +120,15 @@
               doCheck = false;
             });
 
+            # Ollama's Vulkan runner invokes CMake FetchContent for shaderc
+            # during the build. This upstream download cannot run in Nix's
+            # network-isolated sandbox. Keep the exception scoped to this
+            # derivation and provide the Nix CA bundle for HTTPS verification.
+            ollama-vulkan = prev.ollama-vulkan.overrideAttrs (old: {
+              __noChroot = true;
+              nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ prev.cacert ];
+            });
+
             # MPLAB X is an X11/Java desktop application; bundle XC toolchains
             # and work around Java AWT reparenting issues under Niri's XWayland.
             mplab-x = prev.symlinkJoin {
