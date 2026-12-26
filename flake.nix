@@ -126,7 +126,7 @@
             # derivation and provide the Nix CA bundle for HTTPS verification.
             ollama-vulkan = prev.ollama-vulkan.overrideAttrs (old: {
               __noChroot = true;
-              nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ prev.cacert ];
+              nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ prev.cacert prev.python3 ];
             });
 
             # MPLAB X is an X11/Java desktop application; bundle XC toolchains
