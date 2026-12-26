@@ -103,13 +103,11 @@
               postPatch = (old.postPatch or "") + ''
                 substituteInPlace modules/skcms/src/Transform_inl.h \
                   --replace-fail \
-                    '    typedef int16_t __attribute__((vector_size(16))) I16;
-                return __builtin_ia32_vcvtph2ps256((I16)half);' \
+                    '    return __builtin_ia32_vcvtph2ps256((I16)half);' \
                     '#if defined(__clang__) && __clang_major__ >= 15
                     typedef _Float16 __attribute__((vector_size(16))) F16;
                     return __builtin_convertvector((F16)half, F);
                 #else
-                    typedef int16_t __attribute__((vector_size(16))) I16;
                     return __builtin_ia32_vcvtph2ps256((I16)half);
                 #endif // defined(__clang__) && __clang_major__ >= 15'
               '';
