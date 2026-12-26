@@ -113,6 +113,13 @@
               '';
             });
 
+            # nix-du 1.2.4 integration tests invoke nix-build from a sandboxed
+            # test helper and fail with ENOENT in this toolchain. The package itself
+            # builds normally, so skip the broken upstream test suite.
+            nix-du = prev.nix-du.overrideAttrs (_old: {
+              doCheck = false;
+            });
+
             # MPLAB X is an X11/Java desktop application; bundle XC toolchains
             # and work around Java AWT reparenting issues under Niri's XWayland.
             mplab-x = prev.symlinkJoin {
