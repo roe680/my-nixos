@@ -31,7 +31,6 @@ in
     STEAM_WAYLAND = "1";
     LIBVA_DRIVER_NAME = "iHD"; # Arc は iHD ドライバーを明示指定
     ANV_VIDEO_DECOS = "1";
-    GTK_USE_PORTAL = "1";
     EDITOR = "hx";
     NIXOS_OZONE_WL = "1";
     MOZ_ENABLE_WAYLAND = "1";

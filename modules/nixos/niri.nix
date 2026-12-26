@@ -40,6 +40,11 @@
         default = [ "gnome" ];
         "org.freedesktop.impl.portal.FileChooser" = [ "gtk" ];
       };
+      niri = {
+        default = [ "gnome" ];
+        "org.freedesktop.impl.portal.FileChooser" = [ "gtk" ];
+        "org.freedesktop.impl.portal.ScreenCast" = [ "gnome" ];
+      };
       hyprland = {
         default = [
           "hyprland"
