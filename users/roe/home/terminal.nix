@@ -7,7 +7,7 @@
 }:
 
 let
-  nixIndex = inputs.nix-index-database.packages.${pkgs.system}.nix-index-with-db;
+  nixIndex = inputs.nix-index-database.packages.${pkgs.stdenv.hostPlatform.system}.nix-index-with-db;
 in
 {
   xdg.terminal-exec = {

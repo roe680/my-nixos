@@ -98,6 +98,23 @@
             };
           in
           {
+            # Clang 23 removed this Skia intrinsic; use the upstream Clang fix.
+            skia-aseprite = prev.skia-aseprite.overrideAttrs (old: {
+              postPatch = (old.postPatch or "") + ''
+                substituteInPlace modules/skcms/src/Transform_inl.h \
+                  --replace-fail \
+                    '    typedef int16_t __attribute__((vector_size(16))) I16;
+                return __builtin_ia32_vcvtph2ps256((I16)half);' \
+                    '#if defined(__clang__) && __clang_major__ >= 15
+                    typedef _Float16 __attribute__((vector_size(16))) F16;
+                    return __builtin_convertvector((F16)half, F);
+                #else
+                    typedef int16_t __attribute__((vector_size(16))) I16;
+                    return __builtin_ia32_vcvtph2ps256((I16)half);
+                #endif // defined(__clang__) && __clang_major__ >= 15'
+              '';
+            });
+
             # MPLAB X is an X11/Java desktop application; bundle XC toolchains
             # and work around Java AWT reparenting issues under Niri's XWayland.
             mplab-x = prev.symlinkJoin {

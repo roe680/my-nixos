@@ -51,7 +51,7 @@
     };
   };
   home.packages = with pkgs; [
-    nvtopPackages.intel
+    nvtop
     intel-gpu-tools
     dmidecode
     psutils
