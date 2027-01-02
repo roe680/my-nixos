@@ -13,10 +13,6 @@ let
     '';
   };
   btDualbootSyncService = pkgs.writeShellScript "bt-dualboot-sync-service" ''
-    state_file=/var/lib/bt-dualboot-sync/state.json
-    if [ ! -e "$state_file" ]; then
-      printf '{}\\n' > "$state_file"
-    fi
     exec ${btDualbootSync}/bin/bt-dualboot-sync --auto --windows ${lib.escapeShellArg windowsMountPoint}
   '';
   efiDeviceHandle = machineSettings.windowsEfiDeviceHandle or null;
